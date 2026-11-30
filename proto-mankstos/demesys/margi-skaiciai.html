@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Margi skaičiai · Proto mankšta</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2937; --accent:#1f4e79;
+    --accent2:#2b6cb0; --ok:#15803d; --bad:#b91c1c; --muted:#6b7280;
+    --shadow:0 10px 30px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:'Segoe UI',system-ui,Arial,sans-serif; background:var(--bg);
+    color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center}
+  header{width:100%; background:var(--accent); color:#fff; padding:16px 20px; text-align:center}
+  header h1{margin:0; font-size:clamp(18px,2.6vw,26px); font-weight:700}
+  header p{margin:4px 0 0; opacity:.85; font-size:14px}
+  .grizti{display:inline-block; margin:0 0 8px; color:#fff; opacity:.85; font-size:13px; text-decoration:none}
+  .grizti:hover{opacity:1; text-decoration:underline}
+  .wrap{width:100%; max-width:440px; padding:16px; flex:1; display:flex; flex-direction:column; align-items:center}
+  .stats{display:flex; gap:10px; justify-content:center; margin:16px 0; flex-wrap:wrap}
+  .stat{background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:10px 18px; text-align:center; min-width:100px}
+  .stat .num{font-size:24px; font-weight:700; color:var(--accent2)}
+  .stat .lbl{font-size:13px; color:var(--muted)}
+  .board{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; width:100%; max-width:400px; margin:8px 0 20px;
+    border:3px solid #d8dee6; border-radius:10px; overflow:hidden; background:#d8dee6; padding:1px}
+  .cell{aspect-ratio:1/1; border:none; cursor:pointer;
+    font-size:clamp(20px,7vw,34px); font-weight:700; font-family:Georgia,'Times New Roman',serif;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--card); box-shadow:none;
+    transition:transform .1s, background .15s, color .15s; user-select:none}
+  .cell:active{transform:scale(.92)}
+  .cell.found{background:#dcfce7!important; color:#86a893!important; cursor:default}
+  .cell.wrong{animation:shake .25s linear; background:#fee2e2!important}
+  @keyframes shake{25%{transform:translateX(-4px)} 75%{transform:translateX(4px)}}
+  .msg{min-height:28px; font-size:17px; font-weight:600; text-align:center; margin-bottom:6px}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)} .msg.info{color:var(--muted)}
+  .controls{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:10px}
+  button.ctrl{border:none; background:#fff; color:var(--ink); padding:12px 20px; border-radius:12px;
+    font-size:16px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.08); font-weight:600}
+  button.ctrl:hover{background:#eef2f7}
+  button.primary{background:var(--accent2); color:#fff}
+  .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
+  .howto b{color:var(--accent)}
+  footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="grizti" href="./">← Dėmesys ir pastabumas</a>
+  <h1>🌈 Margi skaičiai</h1>
+  <p>Surask skaičius nuo 1 iki 25 iš eilės — spalva tik trukdo</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="num" id="next">–</div><div class="lbl">Ieškok</div></div>
+    <div class="stat"><div class="num" id="time">00:00.0</div><div class="lbl">Laikas</div></div>
+    <div class="stat"><div class="num" id="best">–</div><div class="lbl">Rekordas</div></div>
+  </div>
+  <div class="msg info" id="msg">Paspausk „Pradėti“</div>
+  <div class="board" id="board"></div>
+  <div class="controls">
+    <button class="ctrl primary" id="startBtn" onclick="startGame()">▶ Pradėti</button>
+    <button class="ctrl" id="shuffleBtn" onclick="shuffleBoard()">🔀 Numaišyti</button>
+    <button class="ctrl" id="soundBtn" onclick="toggleSound()">🔊 Garsas</button>
+  </div>
+  <div class="howto">
+    <b>Kaip žaisti:</b> lentelėje išbarstyti skaičiai nuo 1 iki 25, kiekvienas kitos spalvos.
+    Spragtelėk juos didėjimo tvarka (1, 2, 3...) kuo greičiau. <b>Spalva nieko nereiškia</b> — ji tik atitraukia dėmesį, žiūrėk į skaičių.
+    Mygtukas „Numaišyti“ sukeičia skaičių vietas ir spalvas naujam bandymui.
+  </div>
+</div>
+<footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
+<script>
+const board = document.getElementById('board');
+const nextEl = document.getElementById('next');
+const timeEl = document.getElementById('time');
+const bestEl = document.getElementById('best');
+const msgEl = document.getElementById('msg');
+const startBtn = document.getElementById('startBtn');
+const soundBtn = document.getElementById('soundBtn');
+
+const TOTAL = 25;
+let soundOn = true;
+let accepting = false;
+let nextNumber = 1;
+let startTime = 0;
+let tickHandle = null;
+let finished = false;
+let best = parseFloat(localStorage.getItem('margiSkaiciaiBest') || '0') || null;
+if(best) bestEl.textContent = best.toFixed(1) + 's';
+
+function randomColors(n){
+  const base = Math.random() * 360;
+  const cols = [];
+  for(let i = 0; i < n; i++){
+    const hue = (base + i * (360 / n) + (Math.random() * 14 - 7)) % 360;
+    cols.push(`hsl(${hue.toFixed(0)}, 70%, 38%)`);
+  }
+  return shuffle(cols);
+}
+
+function shuffle(arr){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let audioCtx = null;
+function unlockAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  const buf = audioCtx.createBuffer(1, 1, 22050);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  src.connect(audioCtx.destination);
+  src.start(0);
+}
+function beep(freq){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.16);
+}
+function errorBeep(){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = 160;
+  gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+}
+function winBeep(){
+  if(!soundOn || !audioCtx) return;
+  [520, 660, 780].forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    const t = audioCtx.currentTime + i * 0.09;
+    gain.gain.setValueAtTime(0.22, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.22);
+  });
+}
+
+function toggleSound(){
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊 Garsas' : '🔇 Garsas';
+  if(soundOn) unlockAudio();
+}
+
+function setMsg(text, cls){
+  msgEl.textContent = text;
+  msgEl.className = 'msg ' + (cls || 'info');
+}
+
+function format(ms){
+  const t = ms / 1000, mins = Math.floor(t / 60), secs = Math.floor(t % 60), tenths = Math.floor((ms % 1000) / 100);
+  return `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}.${tenths}`;
+}
+
+function drawBoard(){
+  const numbers = shuffle(Array.from({length: TOTAL}, (_, i) => i + 1));
+  const colors = randomColors(TOTAL);
+  board.innerHTML = '';
+  numbers.forEach((n, i) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'cell';
+    el.textContent = n;
+    el.style.color = colors[i];
+    el.setAttribute('aria-label', `Skaičius ${n}`);
+    el.addEventListener('click', () => handlePick(n, el));
+    board.appendChild(el);
+  });
+}
+
+function resetState(){
+  accepting = false;
+  finished = false;
+  nextNumber = 1;
+  nextEl.textContent = nextNumber;
+  stopStopwatch();
+  elapsedFrozen = 0;
+  timeEl.textContent = '00:00.0';
+  startBtn.textContent = '▶ Pradėti';
+  setMsg('Paspausk „Pradėti“', 'info');
+}
+
+let elapsedFrozen = 0;
+
+function startStopwatch(){
+  startTime = performance.now();
+  timeEl.textContent = '00:00.0';
+  tickHandle = setInterval(() => {
+    timeEl.textContent = format(performance.now() - startTime);
+  }, 100);
+}
+
+function stopStopwatch(){
+  if(tickHandle){ clearInterval(tickHandle); tickHandle = null; }
+}
+
+function startGame(){
+  unlockAudio();
+  if(finished || nextNumber === 1 && !accepting && elapsedFrozen === 0){
+    drawBoard();
+  }
+  nextNumber = 1;
+  finished = false;
+  nextEl.textContent = nextNumber;
+  setMsg('Ieškok skaičiaus 1.', 'info');
+  startBtn.textContent = 'Laikmatis veikia';
+  accepting = true;
+  startStopwatch();
+}
+
+function shuffleBoard(){
+  stopStopwatch();
+  drawBoard();
+  resetState();
+  setMsg('Lentelė sumaišyta. Paspausk „Pradėti“!', 'info');
+}
+
+function handlePick(n, el){
+  if(!accepting) return;
+  if(el.classList.contains('found')) return;
+  if(n === nextNumber){
+    beep(300 + nextNumber * 6);
+    el.classList.add('found');
+    nextNumber++;
+    if(nextNumber > TOTAL){
+      accepting = false;
+      finished = true;
+      stopStopwatch();
+      winBeep();
+      const elapsed = performance.now() - startTime;
+      const elapsedSec = elapsed / 1000;
+      if(!best || elapsedSec < best){
+        best = elapsedSec;
+        bestEl.textContent = best.toFixed(1) + 's';
+        localStorage.setItem('margiSkaiciaiBest', String(best));
+      }
+      nextEl.textContent = '✓';
+      startBtn.textContent = '▶ Iš naujo';
+      setMsg('Puiku! Tavo laikas: ' + format(elapsed), 'ok');
+    }else{
+      nextEl.textContent = nextNumber;
+    }
+  }else{
+    errorBeep();
+    el.classList.remove('wrong');
+    void el.offsetWidth;
+    el.classList.add('wrong');
+    setMsg(`Dabar ieškok skaičiaus ${nextNumber}.`, 'bad');
+    setTimeout(() => el.classList.remove('wrong'), 300);
+  }
+}
+
+drawBoard();
+</script>
+</body>
+</html>
