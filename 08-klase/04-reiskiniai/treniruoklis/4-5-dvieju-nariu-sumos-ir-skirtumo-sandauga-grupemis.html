@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dviejų narių sumos ir skirtumo sandauga</title>
+<style>
+  :root{
+    --bg:#eef2f7; --kort:#fff; --tekst:#1c2430; --pilka:#5b6472; --linija:#d8dee6;
+    --tema:#1e5fa8; --tema-t:#2b74c4; --ok:#1e7e34; --ok-f:#eaf6ec; --ne:#b91c1c; --ne-f:#fdecec;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#131720; --kort:#1c2230; --tekst:#e7ecf3; --pilka:#9aa6b6; --linija:#2c3648;
+      --ok-f:#113322; --ne-f:#3a1414;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--tekst); font-family:"Segoe UI",system-ui,sans-serif;
+    line-height:1.5; font-size:16px;}
+  .wrap{max-width:760px; margin:0 auto; padding:0 0 60px}
+  header{background:linear-gradient(135deg,var(--tema),var(--tema-t)); color:#fff; padding:34px 24px 28px}
+  header h1{font-size:28px; margin:0 0 10px}
+  header p{margin:0; font-size:14.5px; opacity:.95; max-width:640px}
+  .korpusas{padding:20px 20px 0}
+  .grizti{display:inline-block; margin:16px 0 0; color:var(--tema-t); font-size:13px; text-decoration:none}
+  .grizti:hover{text-decoration:underline}
+
+  .juosta{background:var(--kort); border:1px solid var(--linija); border-radius:14px;
+    padding:14px 18px; margin:16px 0; display:flex; align-items:center; justify-content:space-between;
+    gap:12px; flex-wrap:wrap; box-shadow:0 3px 14px rgba(0,0,0,.06)}
+  .busena{font-weight:600; font-size:14.5px}
+  .busena.ok{color:var(--ok)} .busena.ne{color:var(--ne)}
+  .mygtukai{display:flex; gap:8px; flex-wrap:wrap}
+  .btn{border:none; border-radius:10px; padding:11px 18px; font-size:14.5px; font-weight:600;
+    cursor:pointer; font-family:inherit; white-space:nowrap}
+  .btn-p{background:var(--tema); color:#fff}
+  .btn-a{background:var(--linija); color:var(--tekst)}
+  .btn:active{transform:translateY(1px)}
+
+  .pastabos{font-size:12.5px; color:var(--pilka); margin:0 0 18px; line-height:1.6}
+
+  .dalies{background:linear-gradient(135deg,var(--tema),var(--tema-t)); color:#fff; padding:10px 18px;
+    border-radius:12px; font-size:15px; font-weight:700; margin:22px 0 10px; letter-spacing:.2px}
+
+  .grupe{background:var(--kort); border:1px solid var(--linija); border-radius:14px;
+    padding:18px 20px; margin-bottom:16px; box-shadow:0 3px 14px rgba(0,0,0,.05)}
+  .grupe h2{font-size:17px; margin:0 0 4px; color:var(--tema-t)}
+  .grupe .nuoroda{font-size:13.5px; color:var(--pilka); margin:0 0 14px}
+  .uzd{display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:9px 0;
+    border-top:1px solid var(--linija)}
+  .uzd:first-of-type{border-top:none}
+  .uzd .klaus{font-size:17px; flex:1 1 220px; min-width:200px; line-height:1.6}
+  .uzd input[type=text]{font-size:17px; width:190px; padding:7px 10px; text-align:center;
+    border:2px solid var(--linija); border-radius:9px; font-family:inherit; background:var(--kort); color:var(--tekst)}
+  .uzd input[type=text]:focus{outline:none; border-color:var(--tema)}
+  .uzd input[type=text].ok{border-color:var(--ok); background:var(--ok-f)}
+  .uzd input[type=text].ne{border-color:var(--ne); background:var(--ne-f)}
+  .zenklas{font-size:19px; width:22px; text-align:center}
+  .ivedimas{display:flex; flex-direction:column; gap:4px; align-items:center}
+  .simb-row{display:flex; gap:3px}
+  .simb-row button{border:1px solid var(--linija); background:var(--bg); color:var(--tekst);
+    border-radius:6px; width:24px; height:24px; font-size:13px; line-height:1; cursor:pointer;
+    padding:0; font-family:inherit}
+  .simb-row button:hover{background:var(--linija)}
+  @media print{ .ivedimas .simb-row{display:none!important} }
+  .sprendimas{flex-basis:100%; font-size:13.5px; color:var(--pilka); background:var(--bg);
+    border-radius:8px; padding:8px 12px; margin-top:4px; display:none}
+  .sprendimas b{color:var(--tekst)}
+
+  .uzd.mcuzd{flex-direction:column; align-items:stretch}
+  .mcopts{display:flex; flex-direction:column; gap:7px; margin-top:4px}
+  .mcopt{display:flex; align-items:center; gap:9px; padding:8px 12px; border:2px solid var(--linija);
+    border-radius:10px; cursor:pointer; font-size:15.5px}
+  .mcopt:hover{border-color:var(--tema)}
+  .mcopt input{accent-color:var(--tema); width:16px; height:16px}
+  .mcopt.ok{border-color:var(--ok); background:var(--ok-f)}
+  .mcopt.ne{border-color:var(--ne); background:var(--ne-f)}
+
+  footer{text-align:center; margin-top:24px; font-size:12.5px; color:var(--pilka); padding-bottom:10px}
+
+  @media print{
+    header{background:none!important; color:var(--tekst)!important; padding:0 0 10px}
+    .juosta, .grizti, .mygtukai{display:none!important}
+    .sprendimas{display:none!important}
+    .uzd input[type=text]{border:1.5px solid #888; background:#fff}
+    .grupe{box-shadow:none; border:1px solid #bbb; break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="antraste">Dviejų narių sumos ir skirtumo sandauga</h1>
+    <p id="paantraste">8 klasė · 4 skyrius „Reiškiniai“ · 4.5 tema · (a+b)(a−b)=a²−b² · įrašyk atsakymus ir tikrinkis.</p>
+  </header>
+  <div class="korpusas">
+    <a class="grizti" id="grizti" href="../" style="display:none">← Atgal į temą</a>
+
+    <div class="juosta">
+      <span class="busena" id="busena">Paspausk „Patikrinti atsakymus“, kai užpildysi.</span>
+      <div class="mygtukai">
+        <button class="btn btn-p" id="tikrinti">Patikrinti atsakymus</button>
+        <button class="btn btn-a" id="nauji">Nauji skaičiai ↻</button>
+        <button class="btn btn-a" id="spausdinti">Spausdinti</button>
+      </div>
+    </div>
+    <p class="pastabos" id="pastabos"></p>
+
+    <div id="grupes"></div>
+
+    <footer id="poraste">Mokytoja Violeta</footer>
+  </div>
+</div>
+
+<script>
+// === GEN START ===
+function randint(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function choice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=randint(0,i); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function pick2(arr){ const a=choice(arr); let b=choice(arr); while(b===a) b=choice(arr); return [a,b]; }
+
+const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+function supNum(n){ return String(n).split('').map(ch=>SUP[ch]||ch).join(''); }
+function round2(x){ return Math.round(x*1000)/1000; }
+function numStr(n){
+  let s = round2(n).toString();
+  return s.replace('.', ',');
+}
+
+const VARS = ['a','b','c','d','m','n','p','q','x','y'];
+const DECIMALS = [0.1,0.2,0.3,0.4,0.6,0.7,0.8,0.9,1.1,1.2,1.3,1.4,1.6,1.7,1.8,1.9,2.1,2.2,2.3,2.4,2.5,2.6,2.7,2.8,2.9];
+
+function termNum(min,max){ return { type:'num', n: randint(min,max) }; }
+function termNumDec(){ return { type:'num', n: choice(DECIMALS) }; }
+
+// --- narys (skaičius arba kintamojo laipsnis su koeficientu) ---
+function partStr(p){
+  if(p.type==='num') return numStr(p.n);
+  const coefStr = (p.coef===1) ? '' : numStr(p.coef);
+  return coefStr + p.v + (p.exp>1 ? supNum(p.exp) : '');
+}
+function partSqStr(p){
+  if(p.type==='num') return numStr(round2(p.n*p.n));
+  const sqCoef = round2(p.coef*p.coef);
+  const coefStr = (sqCoef===1) ? '' : numStr(sqCoef);
+  return coefStr + p.v + supNum(p.exp*2);
+}
+
+// --- sudaro porą dvinarių, atitinkančių (a+b)(a-b) pavidalą ---
+// P — narys, kurio ženklas abiejuose dvinariuose tas pats (+); Q — narys, kurio ženklas apverčiamas.
+function buildPair(A,B){
+  let P,Q;
+  if(Math.random()<0.5){ P=A; Q=B; } else { P=B; Q=A; }
+  const sAll = choice([1,-1]);
+  function factorStr(signQ){
+    const pStr = partStr(P), qStr = partStr(Q);
+    if(signQ>0){
+      return (Math.random()<0.5) ? `${pStr} + ${qStr}` : `${qStr} + ${pStr}`;
+    }
+    return `${pStr} − ${qStr}`;
+  }
+  return { f1: factorStr(sAll), f2: factorStr(-sAll), P, Q };
+}
+
+function diffSquaresProblem(A,B,qPrefix){
+  const { f1,f2,P,Q } = buildPair(A,B);
+  const ans = `${partSqStr(P)} − ${partSqStr(Q)}`;
+  const altAns = `−${partSqStr(Q)} + ${partSqStr(P)}`;
+  const q = `${qPrefix||'Sudauginkite dvinarius:'} (${f1})(${f2}).`;
+  return { q, ansType:'text', ans, ansAlt:[altAns],
+    steps: [
+      `Čia a = ${partStr(P)}, b = ${partStr(Q)} (formulė (a+b)(a−b)=a²−b²).`,
+      `a² = ${partSqStr(P)}, b² = ${partSqStr(Q)}.`,
+      `Atsakymas: ${ans}`
+    ]
+  };
+}
+
+// --- 1. Pagrindinis atvejis: kintamasis ir skaičius ---
+function genG1(){
+  const v = choice(VARS);
+  const A = { type:'var', coef:1, v, exp:1 };
+  const B = (Math.random()<0.35) ? termNumDec() : termNum(2,9);
+  return diffSquaresProblem(A,B);
+}
+
+// --- 2. Dvinariai su koeficientais ---
+function genG2(){
+  const [v1,v2] = pick2(VARS);
+  const A = { type:'var', coef: (Math.random()<0.2 ? choice(DECIMALS) : randint(1,9)), v:v1, exp:1 };
+  let B;
+  if(Math.random()<0.3){
+    B = (Math.random()<0.4) ? termNumDec() : termNum(2,9);
+  } else {
+    B = { type:'var', coef: (Math.random()<0.3 ? choice(DECIMALS) : randint(1,9)), v:v2, exp:1 };
+  }
+  return diffSquaresProblem(A,B);
+}
+
+// --- 3. Dvinariai su laipsniais ---
+function genG3a(){ const v=choice(VARS); const A={type:'var',coef:1,v,exp:2}; const B=termNum(2,9); return diffSquaresProblem(A,B); }
+function genG3b(){ const [v1,v2]=pick2(VARS); const A={type:'var',coef:randint(2,9),v:v1,exp:2}; const B={type:'var',coef:1,v:v2,exp:1}; return diffSquaresProblem(A,B); }
+function genG3c(){ const [v1,v2]=pick2(VARS); const A={type:'var',coef:randint(2,7),v:v1,exp:3}; const B={type:'var',coef:randint(2,5),v:v2,exp:5}; return diffSquaresProblem(A,B); }
+function genG3d(){ const v=choice(VARS); const A={type:'var',coef:choice(DECIMALS),v,exp:4}; const B=termNum(2,9); return diffSquaresProblem(A,B); }
+
+// --- 4. Pasirinkite teisingą atsakymą (MC) ---
+function genG4(){
+  const v = choice(VARS);
+  const A = { type:'var', coef:1, v, exp:1 };
+  const B = termNum(2,9);
+  const { f1,f2,P,Q } = buildPair(A,B);
+  const Pstr = partStr(P), Qstr = partStr(Q);
+  const PsqStr = partSqStr(P), QsqStr = partSqStr(Q);
+  const correct = `${PsqStr} − ${QsqStr}`;
+  const d1 = `${QsqStr} − ${PsqStr}`;
+  const d2 = `${Pstr} − ${QsqStr}`;
+  const d3 = `${QsqStr} − ${Pstr}`;
+  const opts = shuffle([correct,d1,d2,d3]);
+  const correctIndex = opts.indexOf(correct);
+  return { q: `Sudauginkite: (${f1})(${f2}) =`, ansType:'mc', options:opts, correctIndex,
+    steps: [
+      `Pavidalas atitinka formulę (a+b)(a−b)=a²−b².`,
+      `a = ${Pstr}, b = ${Qstr} → a² − b² = ${correct}`
+    ]
+  };
+}
+
+// --- 5. Sudauginkite remdamiesi formule (a+b)(a−b)=a²−b² ---
+const FORMULE_PREFIKSAS = 'Sudauginkite remdamiesi formule (a+b)(a−b)=a²−b²:';
+function genG5a(){ const v=choice(VARS); const A={type:'var',coef:1,v,exp:1}; const B=termNum(2,9); return diffSquaresProblem(A,B,FORMULE_PREFIKSAS); }
+function genG5b(){ const [v1,v2]=pick2(VARS); const A={type:'var',coef:1,v:v1,exp:1}; const B={type:'var',coef:1,v:v2,exp:1}; return diffSquaresProblem(A,B,FORMULE_PREFIKSAS); }
+function genG5c(){ const v=choice(VARS); const A=termNum(2,9); const B={type:'var',coef:randint(2,9),v,exp:1}; return diffSquaresProblem(A,B,FORMULE_PREFIKSAS); }
+function genG5d(){ const [v1,v2]=pick2(VARS); const A={type:'var',coef:randint(2,9),v:v1,exp:1}; const B={type:'var',coef:randint(2,9),v:v2,exp:1}; return diffSquaresProblem(A,B,FORMULE_PREFIKSAS); }
+
+// --- 6. Sudauginkite taikydami greitosios daugybos formulę (sunkesni) ---
+const SUNKUS_PREFIKSAS = 'Sudauginkite taikydami greitosios daugybos formulę:';
+function genG6a(){ const [v1,v2]=pick2(VARS); const A={type:'var',coef:1,v:v1,exp:2}; const B={type:'var',coef:randint(2,9),v:v2,exp:1}; return diffSquaresProblem(A,B,SUNKUS_PREFIKSAS); }
+function genG6b(){ const [v1,v2]=pick2(VARS); const A={type:'var',coef:randint(2,9),v:v1,exp:3}; const B={type:'var',coef:randint(2,9),v:v2,exp:1}; return diffSquaresProblem(A,B,SUNKUS_PREFIKSAS); }
+function genG6c(){ const v=choice(VARS); const A={type:'var',coef:choice(DECIMALS),v,exp:2}; const B=termNum(2,9); return diffSquaresProblem(A,B,SUNKUS_PREFIKSAS); }
+
+const GENERATORIAI = [
+  { label:"1. Pagrindinis atvejis: kintamasis ir skaičius", gen: genG1 },
+  { label:"1. Pagrindinis atvejis: kintamasis ir skaičius", gen: genG1 },
+  { label:"1. Pagrindinis atvejis: kintamasis ir skaičius", gen: genG1 },
+  { label:"1. Pagrindinis atvejis: kintamasis ir skaičius", gen: genG1 },
+  { label:"1. Pagrindinis atvejis: kintamasis ir skaičius", gen: genG1 },
+
+  { label:"2. Dvinariai su koeficientais", gen: genG2 },
+  { label:"2. Dvinariai su koeficientais", gen: genG2 },
+  { label:"2. Dvinariai su koeficientais", gen: genG2 },
+  { label:"2. Dvinariai su koeficientais", gen: genG2 },
+  { label:"2. Dvinariai su koeficientais", gen: genG2 },
+
+  { label:"3. Dvinariai su laipsniais", gen: genG3a },
+  { label:"3. Dvinariai su laipsniais", gen: genG3b },
+  { label:"3. Dvinariai su laipsniais", gen: genG3c },
+  { label:"3. Dvinariai su laipsniais", gen: genG3d },
+
+  { label:"4. Pasirinkite teisingą atsakymą", gen: genG4 },
+  { label:"4. Pasirinkite teisingą atsakymą", gen: genG4 },
+  { label:"4. Pasirinkite teisingą atsakymą", gen: genG4 },
+
+  { label:"5. Sudauginkite remdamiesi formule", gen: genG5a },
+  { label:"5. Sudauginkite remdamiesi formule", gen: genG5b },
+  { label:"5. Sudauginkite remdamiesi formule", gen: genG5c },
+  { label:"5. Sudauginkite remdamiesi formule", gen: genG5d },
+
+  { label:"6. Sudauginkite taikydami greitosios daugybos formulę", gen: genG6a },
+  { label:"6. Sudauginkite taikydami greitosios daugybos formulę", gen: genG6b },
+  { label:"6. Sudauginkite taikydami greitosios daugybos formulę", gen: genG6c },
+];
+// === GEN END ===
+
+const META = {
+  title: "Dviejų narių sumos ir skirtumo sandauga",
+  subtitle: "8 klasė · 4 skyrius „Reiškiniai“ · 4.5 tema · (a+b)(a−b)=a²−b² · įrašyk atsakymus ir tikrinkis. Paspaudus „Nauji skaičiai“, užduotys sugeneruojamos iš naujo.",
+  pastabos: "Atsakymuose rašyk reiškinį be tarpų, pvz. 25−x² arba 25-x^2 (priimamas ir ^ žymėjimas laipsniui). Dešimtainį skaičių gali žymėti kableliu arba tašku.",
+  poraste: "Mokytoja Violeta",
+  simboliai: ["²","³","⁴","⁵","−",","]
+};
+const $ = id => document.getElementById(id);
+const RAIDES = ['A','B','C','D'];
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtMath(s){
+  if(/<svg[\s>]/i.test(s)) return s;
+  let out = esc(s)
+    .replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>')
+    .replace(/\^(-?\d+)/g, '<sup>$1</sup>')
+    .replace(/\{br\}/g, '<br>');
+  return out;
+}
+
+function normText(s){
+  return (s||'').toString().trim().toLowerCase()
+    .replace(/\s+/g,'')
+    .replace(/\^(\d+)/g, (_,d)=> d.split('').map(ch=>SUP[ch]||ch).join(''))
+    .replace(/(\d)\.(\d)/g, '$1,$2')
+    .replace(/-/g,'−');
+}
+function teisingas(p, raw){
+  if(!raw.trim()) return null;
+  const accepted = [p.ans, ...(p.ansAlt||[])].map(normText);
+  return accepted.includes(normText(raw));
+}
+function atsTekstas(p){ return p.ans; }
+
+let PROBLEMS = [];
+
+function sugeneruoti(){
+  PROBLEMS = GENERATORIAI.map((g,i)=>{
+    const p = g.gen();
+    p.label = g.label;
+    p.idx = i;
+    return p;
+  });
+}
+
+function pieshti(){
+  const cont = $('grupes');
+  cont.innerHTML = '';
+  let i = 0;
+  while(i < PROBLEMS.length){
+    const label = PROBLEMS[i].label;
+    const grupe = [];
+    while(i < PROBLEMS.length && PROBLEMS[i].label === label){ grupe.push(PROBLEMS[i]); i++; }
+    const div = document.createElement('div');
+    div.className = 'grupe';
+    let html = `<h2>${esc(label)}</h2>`;
+    grupe.forEach(p=>{
+      if(p.ansType === 'mc'){
+        const optsHtml = p.options.map((o,oi)=>`<label class="mcopt">
+            <input type="radio" name="mc${p.idx}" value="${oi}">
+            <span><b>${RAIDES[oi]})</b> ${fmtMath(o)}</span>
+          </label>`).join('');
+        html += `<div class="uzd mcuzd" data-idx="${p.idx}">
+          <span class="klaus">${fmtMath(p.q)}</span>
+          <div class="mcopts">${optsHtml}</div>
+          <span class="zenklas" id="zn${p.idx}"></span>
+          <div class="sprendimas" id="sp${p.idx}"></div>
+        </div>`;
+      } else {
+        const simbHtml = SIMBOLIAI.map(s=>`<button type="button" class="simb" data-target="at${p.idx}" data-ch="${esc(s)}">${esc(s)}</button>`).join('');
+        html += `<div class="uzd" data-idx="${p.idx}">
+          <span class="klaus">${fmtMath(p.q)}</span>
+          <div class="ivedimas">
+            <input type="text" id="at${p.idx}" autocomplete="off" inputmode="text" placeholder="?">
+            <div class="simb-row">${simbHtml}</div>
+          </div>
+          <span class="zenklas" id="zn${p.idx}"></span>
+          <div class="sprendimas" id="sp${p.idx}"></div>
+        </div>`;
+      }
+    });
+    div.innerHTML = html;
+    cont.appendChild(div);
+  }
+}
+
+function naujiSkaiciai(){
+  sugeneruoti();
+  pieshti();
+  $('busena').className = 'busena';
+  $('busena').textContent = 'Naujas variantas paruoštas. Sėkmės!';
+}
+
+function patikrinti(){
+  let correct = 0, answered = 0;
+  const total = PROBLEMS.length;
+  PROBLEMS.forEach(p=>{
+    const zn = $('zn'+p.idx), sp = $('sp'+p.idx);
+    if(p.ansType === 'mc'){
+      const uzdDiv = document.querySelector(`.uzd[data-idx="${p.idx}"]`);
+      const radios = uzdDiv.querySelectorAll(`input[name="mc${p.idx}"]`);
+      const labels = uzdDiv.querySelectorAll('.mcopt');
+      labels.forEach(l=>l.classList.remove('ok','ne'));
+      let selected = -1;
+      radios.forEach((r,ri)=>{ if(r.checked) selected = ri; });
+      if(selected === -1){ zn.textContent=''; sp.style.display='none'; return; }
+      answered++;
+      const ok = selected === p.correctIndex;
+      const steps = (p.steps||[]).map(s=>fmtMath(s)).join(' → ');
+      if(ok){
+        correct++; zn.textContent='✓'; labels[selected].classList.add('ok');
+        sp.innerHTML = steps ? `<b>Sprendimas:</b> ${steps}` : '';
+        sp.style.display = steps ? 'block' : 'none';
+      } else {
+        zn.textContent='✗'; labels[selected].classList.add('ne'); labels[p.correctIndex].classList.add('ok');
+        sp.innerHTML = `<b>Teisingas atsakymas:</b> ${RAIDES[p.correctIndex]}) ${fmtMath(p.options[p.correctIndex])}` + (steps ? ` — <b>sprendimas:</b> ${steps}` : '');
+        sp.style.display = 'block';
+      }
+      return;
+    }
+    const inp = $('at'+p.idx);
+    const ok = teisingas(p, inp.value);
+    inp.classList.remove('ok','ne');
+    if(ok === null){ zn.textContent=''; sp.style.display='none'; return; }
+    answered++;
+    if(ok){ correct++; inp.classList.add('ok'); zn.textContent='✓'; }
+    else{ inp.classList.add('ne'); zn.textContent='✗'; }
+    const steps = (p.steps||[]).map(s=>fmtMath(s)).join(' → ');
+    if(ok && !steps){
+      sp.innerHTML = '';
+      sp.style.display = 'none';
+    } else {
+      sp.innerHTML = ok
+        ? `<b>Sprendimas:</b> ${steps}`
+        : `<b>Teisingas atsakymas:</b> ${fmtMath(atsTekstas(p))}` + (steps ? ` — <b>sprendimas:</b> ${steps}` : '');
+      sp.style.display = 'block';
+    }
+  });
+  const b = $('busena');
+  if(answered < total){
+    b.className = 'busena';
+    b.textContent = `Liko neatsakyta: ${total-answered}. Patikrink, ar visi laukai užpildyti.`;
+    return;
+  }
+  b.className = 'busena ' + (correct===total ? 'ok' : (correct===0 ? 'ne' : ''));
+  b.textContent = `Teisingai: ${correct} iš ${total}.` + (correct===total ? ' Puiku!' : '');
+}
+
+const SIMBOLIAI = (META.simboliai && META.simboliai.length) ? META.simboliai : ['−',','];
+
+function insSymbol(inputId, ch){
+  const el = document.getElementById(inputId);
+  if(!el) return;
+  const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? el.value.length;
+  el.value = el.value.slice(0,s) + ch + el.value.slice(e);
+  const pos = s + ch.length;
+  el.focus();
+  el.setSelectionRange(pos,pos);
+}
+$('grupes').addEventListener('click', e=>{
+  const b = e.target.closest('.simb');
+  if(!b) return;
+  insSymbol(b.dataset.target, b.dataset.ch);
+});
+
+$('tikrinti').addEventListener('click', patikrinti);
+$('nauji').addEventListener('click', naujiSkaiciai);
+$('spausdinti').addEventListener('click', ()=>window.print());
+
+$('antraste').textContent = META.title || 'Treniruoklis';
+$('paantraste').textContent = META.subtitle || '';
+document.title = META.title || 'Treniruoklis';
+$('pastabos').textContent = META.pastabos || 'Atsakymuose galima rašyti kablelį arba tašką.';
+if(META.grizti){ $('grizti').href = META.grizti; $('grizti').style.display=''; }
+if(META.poraste) $('poraste').textContent = META.poraste;
+
+naujiSkaiciai();
+</script>
+</body>
+</html>
