@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NMPP pasiruošimas — atsiskaitymas (22 uždaviniai)</title>
+<style>
+  :root{--bg:#f3f5fa;--card:#fff;--ink:#20243b;--accent:#544bbd;--accent2:#625ac4;
+    --ok:#15803d;--bad:#b42535;--muted:#6b7185;--line:#dfe2ef;--shadow:0 8px 25px rgba(32,36,59,.06)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+  header.hdr{padding:28px 0 6px}
+  .eyebrow{color:var(--accent2);font-size:13px;letter-spacing:.1em;font-weight:800;text-transform:uppercase}
+  h1{font-size:clamp(24px,4vw,34px);line-height:1.2;margin:8px 0 6px}
+  header.hdr p{margin:0 0 12px;color:var(--muted)}
+  .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .pill{background:#eeecff;color:#4b419f;border-radius:30px;padding:5px 14px;font-size:13px;font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px;margin:16px 0}
+  h2{margin:0 0 14px;font-size:19px;color:var(--ink)}
+  label{display:block;font-weight:650;margin:14px 0 5px}
+  input[type=text],select{width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--line);border-radius:10px;outline:none}
+  input:focus,select:focus{border-color:var(--accent2);outline:3px solid #d5d2ff}
+  .variants{border:0;padding:0;margin:18px 0 6px}
+  .variants legend{font-weight:650;padding:0;margin-bottom:8px}
+  .variant-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .variant-choice{display:flex;align-items:center;gap:10px;padding:14px;border:2px solid var(--line);border-radius:12px;cursor:pointer}
+  .variant-choice:has(input:checked){background:#eeecff;border-color:var(--accent)}
+  .variant-choice input{width:19px;height:19px;flex-shrink:0;margin:0}
+  .muted{color:var(--muted);font-size:14px;line-height:1.55}
+  .q .muted{margin-bottom:2px}
+  button{border:none;border-radius:11px;padding:13px 20px;font-size:16px;font-weight:650;cursor:pointer}
+  .primary{background:var(--accent);color:#fff}
+  .primary:hover{background:#463ea6}
+  .primary:disabled{opacity:.5;cursor:not-allowed}
+  .secondary{background:#eae8f8;color:#39316f}
+  .secondary:disabled{opacity:.4;cursor:not-allowed}
+  .hidden{display:none}
+  .warn{color:var(--bad);font-weight:600;margin-top:10px;min-height:20px}
+  .bar{position:sticky;top:0;z-index:5;background:#f3f5faf0;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 0}
+  .bar .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  progress{flex:1;accent-color:var(--accent2);height:8px}
+  .exit-banner{background:#fee2e2;border:2px solid var(--bad);color:#991b1b;font-weight:700;padding:10px 14px;border-radius:10px;margin:10px 0;text-align:center}
+  .timer{background:#eeecff;border:2px solid var(--accent2);color:#3b3480;font-weight:700;padding:9px 14px;border-radius:10px;margin:10px 0;text-align:center}
+  .timer.low{background:#fee2e2;border-color:var(--bad);color:#991b1b}
+  .sec-label{font-size:12px;color:var(--accent2);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:8px}
+  .qnum{color:var(--muted);font-size:13px;margin-bottom:2px}
+  .qtext{font-size:19px;margin:2px 0 14px}
+  .qfig{margin:0 0 14px;text-align:center}
+  .qfig svg{max-width:100%;height:auto}
+  math{font-size:1.08em;vertical-align:middle}
+  .opt{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer}
+  .opt:has(input:checked){background:#f0edff;border-color:var(--accent2)}
+  .opt input{width:auto;margin:0}
+  .opt .letter{font-weight:700;color:var(--accent2);min-width:22px}
+  .editor{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .ekey{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 0;font-size:17px;font-weight:600;cursor:pointer;min-width:40px}
+  .ekey:hover{background:#f3f5fa;border-color:var(--accent2)}
+  #nav{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}
+  #nav button{padding:9px;min-width:36px;font-size:13px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+  #nav button.filled{background:#e3ecf0;border-color:#9fc7d4;color:#17616e}
+  #nav button.current{border:2px solid var(--accent)}
+  .finish-bar{position:sticky;bottom:0;z-index:4;background:#f3f5faf5;border-top:1px solid var(--line);padding:12px 0;margin-top:10px}
+  .finish-bar .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .result-big{font-size:56px;font-weight:800;color:var(--accent);text-align:center;margin:6px 0}
+  .result-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+  .grade{font-size:28px;font-weight:800}
+  .comment{background:#eeecff;border-left:4px solid var(--accent2);padding:12px 14px;border-radius:8px;margin-top:14px;font-size:16px;color:#39316f}
+  .dl{display:block;width:100%;text-align:center;margin-top:16px}
+  .sheet-status{margin:14px 0 4px;padding:12px 14px;border-radius:10px;font-size:15px;font-weight:600;min-height:20px}
+  .sheet-status.sending{background:#fef9c3;border-left:4px solid #ca8a04;color:#854d0e}
+  .sheet-status.ok{background:#dcfce7;border-left:4px solid var(--ok);color:#166534}
+  .sheet-status.err{background:#fee2e2;border-left:4px solid var(--bad);color:#991b1b}
+  .retry{background:#fff;border:1px solid var(--line);color:var(--accent);font-size:14px;padding:8px 14px;border-radius:9px;margin-top:8px;cursor:pointer;font-weight:600}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:24px 0}
+</style>
+</head>
+<body><div id="__gate" style="position:fixed;inset:0;z-index:2147483647;background:#1f2a44;display:flex;align-items:center;justify-content:center;font-family:'Segoe UI',system-ui,sans-serif"><div style="background:#fff;color:#1c2430;padding:28px 30px;border-radius:16px;box-shadow:0 12px 45px rgba(0,0,0,.35);max-width:360px;width:90%;text-align:center"><div style="font-size:34px">&#8987;</div><h2 style="margin:6px 0 4px;font-size:19px;color:#1f2a44">Laukiama mokytojos leidimo</h2><p id="__gateTopic" style="margin:0 0 10px;font-size:13px;color:#5b6472;font-weight:600"></p><p id="__gateMsg" style="margin:0;font-size:14px;color:#5b6472">Testas atsidarys automatiškai, kai mokytoja jį įjungs.</p></div></div><script>(function(){var SID="1PJAFFRbAbNdJ18g7Jom1LXECJbcGL2cjedVsvlVCau4",LABEL="🔒 Atsiskaitymas · 11. NMPP · Atsiskaitymas (22 užduočių: 12 ABCD + 10 raštu, 4 variantai, 45 min)",KLASE="8 klasė",ROUTER="https://script.google.com/macros/s/AKfycbwtLoCXCohr46jsbMD4aBKIrVkyNKA1eDn-hdDmI3jeDSWcuV8TJyMRVw-2EZhHa2iakg/exec";var g=document.getElementById("__gate");if(!g)return;var lab=document.getElementById("__gateTopic");if(lab)lab.textContent=LABEL;var msg=document.getElementById("__gateMsg");var timer=null;function check(){fetch(ROUTER+"?action=status&sheet_id="+encodeURIComponent(SID)+"&label="+encodeURIComponent(LABEL)+"&klase="+encodeURIComponent(KLASE)).then(function(r){return r.json();}).then(function(d){if(d&&d.enabled){if(timer){clearInterval(timer);}g.parentNode.removeChild(g);}else if(msg){msg.textContent="Testas šiuo metu išjungtas. Palauk mokytojos nurodymo.";}}).catch(function(){if(msg){msg.textContent="Nepavyko patikrinti būsenos. Bandoma dar kartą…";}});}check();timer=setInterval(check,7000);})();</script>
+<div class="wrap">
+
+  <header class="hdr">
+    <span class="eyebrow" id="eyebrow"></span>
+    <h1 id="hTitle"></h1>
+    <p>Žinių patikrinimas. Susikaupk, apskaičiuok ir parodyk, ką moki.</p>
+    <div class="pillrow">
+      <span class="pill" id="pillPts"></span>
+      <span class="pill" id="pillMin"></span>
+      <span class="pill">Be skaičiuotuvo</span>
+    </div>
+  </header>
+
+  <!-- 1. REGISTRACIJA -->
+  <section id="regScreen" class="card">
+    <h2>Prieš pradedant</h2>
+    <p class="muted">Įvesk savo duomenis ir pasirink testo variantą.</p>
+    <label>Klasė</label>
+    <input id="klase" type="text" placeholder="pvz. 8b">
+    <label>Vardas</label>
+    <input id="vardas" type="text" placeholder="Vardas">
+    <label>Pavardė</label>
+    <input id="pavarde" type="text" placeholder="Pavardė">
+    <div id="lygisRow" style="display:none">
+      <label>Testo lygis</label>
+      <select id="lygis"></select>
+    </div>
+    <fieldset class="variants">
+      <legend>Testo variantas</legend>
+      <div class="variant-grid" id="variantGrid"></div>
+    </fieldset>
+    <p class="muted">Testo metu fiksuojamas skirtuko paslėpimas, lango aktyvumo praradimas ir išėjimas iš viso ekrano.
+      Perspėjimą matysi tu, o įvykius — mokytoja. Atsakymus galėsi taisyti iki pateikimo, teisingi atsakymai
+      sprendžiant nerodomi.</p>
+    <div class="warn" id="regWarn"></div>
+    <button class="primary" style="margin-top:6px;width:100%" onclick="startTest()">Pradėti testą →</button>
+  </section>
+
+  <!-- 2. TESTAS -->
+  <section id="testScreen" class="hidden">
+    <div class="bar">
+      <div class="row">
+        <span class="muted" id="qPos"></span>
+        <progress id="prog" value="0" max="20"></progress>
+      </div>
+    </div>
+    <div class="exit-banner" id="exitBanner" style="display:none"></div>
+    <div class="timer" id="timerBox" style="display:none">⏱ Liko laiko: <b id="timerVal">--:--</b></div>
+    <div id="nav"></div>
+    <div class="card" id="qCard"></div>
+    <div class="row" style="display:flex;justify-content:space-between;margin-top:14px">
+      <button type="button" class="secondary" id="prevBtn" onclick="gotoQ(curQ-1)">← Atgal</button>
+      <button type="button" class="secondary" id="nextBtn" onclick="gotoQ(curQ+1)">Pirmyn →</button>
+    </div>
+    <div class="warn" id="testWarn"></div>
+    <div class="finish-bar">
+      <div class="row">
+        <span class="muted" id="answeredCount"></span>
+        <button class="primary" onclick="submitTest()">Pateikti testą ✓</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. REZULTATAI -->
+  <section id="resultScreen" class="hidden card">
+    <h2>Testas pateiktas ✓</h2>
+    <div id="resultInfo"></div>
+    <div class="sheet-status" id="sheetNote"></div>
+    <button class="primary dl" id="dlBtn" onclick="downloadResult()">⬇ Atsisiųsti rezultatą ir atsiųsti mokytojai</button>
+    <div class="note muted" id="dlNote" style="margin-top:8px;text-align:center"></div>
+  </section>
+
+  <footer>Matematika · Mokytoja Violeta</footer>
+</div>
+
+<script>
+const CFG = {"title": "NMPP pasiruošimas — atsiskaitymas (22 uždaviniai)", "dalykas": "Matematika", "sheet_id": "1PJAFFRbAbNdJ18g7Jom1LXECJbcGL2cjedVsvlVCau4", "trukme_min": 45, "grading": {"mc_points": 1, "open_points": 1, "scale": [[95, 10], [85, 9], [75, 8], [65, 7], [55, 6], [45, 5], [35, 4], [25, 3], [15, 2], [0, 1]], "comments": [[85, "Puikiai! Temą supranti labai gerai."], [65, "Gerai. Peržiūrėk, kur suklydai."], [45, "Patenkinamai — verta pakartoti temą."], [0, "Reikia pakartoti temą ir pasitreniruoti su kontrolinio treniruokliu."]]}, "variants": [{"id": 1, "mc": [{"q": "Lukas nusprendė per metus nubėgti 440 km. Per pirmus 4 mėnesius jis nubėgo 240 km. Likusius metų mėnesius jis planuoja nubėgti vienodą atstumą kiekvieną mėnesį. Kiek kilometrų Lukas turės nubėgti kiekvieną mėnesį, kad pasiektų savo tikslą? Išrinkite lygtį, kuri atitinka uždavinio sąlygą.", "options": ["240 + 8x = 440", "x − 240 = 440", "440 − x = 240", "240 − 8x = 440"], "correct": 0}, {"q": "Kortų malkoje yra 52 kortos. Kokia tikimybė atsitiktinai ištraukti kryžių valetą?", "options": ["3/52", "1/52", "4/52", "2/52"], "correct": 1}, {"q": "Apskaičiuokite: 6⁶ : 6⁹ · 6⁷ : 6⁶.", "options": ["1/6", "1", "1/36", "1/216"], "correct": 2}, {"q": "Atlikite veiksmus su laipsniais: 6³ − (3²)².", "options": ["207", "297", "198", "135"], "correct": 3}, {"q": "Kuriuo atveju reiškinio 7d − 5 − 3d + 14,5 panašieji nariai sutraukti teisingai?", "options": ["4d + 9,5", "-4d + 9,5", "4d − 9,5", "10d + 9,5"], "correct": 0}, {"q": "Lygiašonio trikampio viršūnės kampas yra 36°. Kam lygus pagrindo kampas?", "options": ["36°", "72°", "144°", "67°"], "correct": 1}, {"q": "Kuris iš skaičių yra mažiausias sveikasis nelygybės 6x − 20 < 7x sprendinys?", "options": ["-18", "-17", "-19", "-20"], "correct": 2}, {"q": "Apskritimo ilgis yra 28π cm. Kam lygus skritulio plotas?", "options": ["392π cm²", "28π cm²", "14π cm²", "196π cm²"], "correct": 3}, {"q": "Mokinys turi 8 skirtingus marškinėlius, 4 megztinius ir 4 kelnes. Kiek skirtingų aprangos derinių jis gali sudaryti?", "options": ["128", "16", "148", "32"], "correct": 0}, {"q": "Lietuvai svarbus įvykis įvyko MDCCCLIV metais. Parašykite šią datą arabiškaisiais skaitmenimis ir apskaičiuokite, kiek laiko praėjo iki MMXXV metų.", "options": ["1754 m., 271 m.", "1854 m., 171 m.", "1854 m., 176 m.", "1864 m., 161 m."], "correct": 1}, {"q": "Apskaičiuokite: {rt:|250} =", "options": ["{rt:|250}", "{rt:5|50}", "{rt:5|10}", "{rt:25|10}"], "correct": 2}, {"q": "Užrašykite vienu reiškiniu (po šaknimi): {rt:2|10} =", "options": ["{rt:2|10}", "{rt:|12}", "{rt:|20}", "{rt:|40}"], "correct": 3}], "open": [{"q": "Remkitės brėžiniu ir apskaičiuokite lygiašonės trapecijos ABCD plotą (kampai prie pagrindo AD lygūs). BE — trapecijos aukštinė. Atsakymą pateikite kvadratiniais decimetrais.", "fig": "<svg viewBox=\"0 0 320 180\" width=\"280\" height=\"158\" style=\"display:block;margin:10px auto\" xmlns=\"http://www.w3.org/2000/svg\"><polygon points=\"20,150 300,150 220,40 60,40\" fill=\"none\" stroke=\"#1c2430\" stroke-width=\"2\"/><line x1=\"60\" y1=\"150\" x2=\"60\" y2=\"40\" stroke=\"#1c2430\" stroke-width=\"1.3\" stroke-dasharray=\"4,3\"/><rect x=\"60\" y=\"138\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#1c2430\" stroke-width=\"1.2\"/><path d=\"M 38 150 A 18 18 0 0 1 33 133\" fill=\"none\" stroke=\"#c62828\" stroke-width=\"1.5\"/><path d=\"M 282 150 A 18 18 0 0 0 287 133\" fill=\"none\" stroke=\"#c62828\" stroke-width=\"1.5\"/><text x=\"130\" y=\"30\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">6 cm</text><text x=\"68\" y=\"98\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">5 cm</text><text x=\"20\" y=\"172\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">1 cm</text><text x=\"8\" y=\"165\" font-size=\"14\" font-style=\"italic\">A</text><text x=\"55\" y=\"165\" font-size=\"14\" font-style=\"italic\">E</text><text x=\"303\" y=\"165\" font-size=\"14\" font-style=\"italic\">D</text><text x=\"50\" y=\"32\" font-size=\"14\" font-style=\"italic\">B</text><text x=\"225\" y=\"32\" font-size=\"14\" font-style=\"italic\">C</text></svg>", "a": "MC4zNQ=="}, {"q": "Apskaičiuokite stačiakampio gretasienio tūrį, kai jo pagrindas yra taisyklingasis keturkampis, kurio kraštinės ilgis 5 cm, o aukštis 6,8 cm.", "a": "MTcw"}, {"q": "Dviratis kainuoja 700 Eur. Nuolaidų metu jo kaina sumažėjo 10 %. Kiek kainuos dviratis po nuolaidos? Jei turite papildomą 20 % nuolaidą nuo naujos kainos, kiek galiausiai sumokėsite už dviratį? (Atsakymo lauke įrašykite TIK galutinę kainą.)", "pts": 2, "a": "NTA0"}, {"q": "Stačiakampio gretasienio formos dėžutės tūris 72 cm³. Dėžutės pagrindo plotas — 9 cm². Koks dėžutės aukštis?", "a": "OA=="}, {"q": "Parke auga 20 beržų ir 50 ąžuolų. Užrašykite beržų ir ąžuolų skaičiaus santykį nesuprastinama trupmena.", "a": "Mi81"}, {"q": "Jeigu 10a + 4b = 66, tai kam lygus reiškinys 5a + 2b − 18?", "a": "MTU="}, {"q": "Taškas K(-3; -1) pažymėtas koordinačių plokštumoje. Kuriame ketvirtyje jis yra? (Atsakymą parašykite romėniškuoju skaitmeniu, pvz. II.)", "a": "SUlJ"}, {"q": "Atskliauskite ir sutraukite panašiuosius narius: 3(a − 6) − 5(2a − 13) =", "pts": 2, "a": "4oiSN2EgKyA0Nw=="}, {"q": "Gazuoto gėrimo skardinė yra cilindro formos. Jos pagrindo spindulys 4,5 cm, o aukštis 16 cm. Kiek mililitrų gėrimo telpa šioje skardinėje? Atsakymą pateikite su raide π.", "pts": 2, "a": "MzI0z4A="}, {"q": "Kavinėje yra 180 klientų. Iš jų 15 % užsisakė kavos, 10 % — arbatos, o likusieji pasirinko sultis. Kiek klientų užsisakė sultis?", "pts": 2, "a": "MTM1"}]}, {"id": 2, "mc": [{"q": "Dovydas nusprendė per metus nubėgti 550 km. Per pirmus 2 mėnesius jis nubėgo 150 km. Likusius metų mėnesius jis planuoja nubėgti vienodą atstumą kiekvieną mėnesį. Kiek kilometrų Dovydas turės nubėgti kiekvieną mėnesį, kad pasiektų savo tikslą? Išrinkite lygtį, kuri atitinka uždavinio sąlygą.", "options": ["550 − x = 150", "150 + 10x = 550", "x − 150 = 550", "150 − 10x = 550"], "correct": 1}, {"q": "Kortų malkoje yra 52 kortos. Kokia tikimybė atsitiktinai ištraukti vynų karalių?", "options": ["2/52", "4/52", "1/52", "3/52"], "correct": 2}, {"q": "Apskaičiuokite: 10³ : 10⁸ · 10⁸ : 10².", "options": ["1", "100", "100000", "10"], "correct": 3}, {"q": "Atlikite veiksmus su laipsniais: 4³ − (2²)².", "options": ["48", "80", "56", "60"], "correct": 0}, {"q": "Kuriuo atveju reiškinio 9d − 11 − 12d + 13,7 panašieji nariai sutraukti teisingai?", "options": ["3d + 2,7", "-3d + 2,7", "21d + 2,7", "-3d − 2,7"], "correct": 1}, {"q": "Lygiašonio trikampio viršūnės kampas yra 64°. Kam lygus pagrindo kampas?", "options": ["64°", "68°", "58°", "116°"], "correct": 2}, {"q": "Kuris iš skaičių yra mažiausias sveikasis nelygybės 5x − 25 < 10x sprendinys?", "options": ["-2", "-3", "-5", "-4"], "correct": 3}, {"q": "Apskritimo ilgis yra 32π cm. Kam lygus skritulio plotas?", "options": ["256π cm²", "16π cm²", "32π cm²", "512π cm²"], "correct": 0}, {"q": "Mokinys turi 4 skirtingus marškinėlius, 5 megztinius ir 3 kelnes. Kiek skirtingų aprangos derinių jis gali sudaryti?", "options": ["20", "60", "15", "67"], "correct": 1}, {"q": "Lietuvai svarbus įvykis įvyko MDCCCLXXII metais. Parašykite šią datą arabiškaisiais skaitmenimis ir apskaičiuokite, kiek laiko praėjo iki MMXXV metų.", "options": ["1882 m., 143 m.", "1872 m., 158 m.", "1872 m., 153 m.", "1772 m., 253 m."], "correct": 2}, {"q": "Apskaičiuokite: {rt:|99} =", "options": ["{rt:|99}", "{rt:3|33}", "{rt:9|11}", "{rt:3|11}"], "correct": 3}, {"q": "Užrašykite vienu reiškiniu (po šaknimi): {rt3:4|7} =", "options": ["{rt3:|448}", "{rt3:|28}", "{rt3:|112}", "{rt3:4|7}"], "correct": 0}], "open": [{"q": "Remkitės brėžiniu ir apskaičiuokite lygiašonės trapecijos ABCD plotą (kampai prie pagrindo AD lygūs). BE — trapecijos aukštinė. Atsakymą pateikite kvadratiniais decimetrais.", "fig": "<svg viewBox=\"0 0 320 180\" width=\"280\" height=\"158\" style=\"display:block;margin:10px auto\" xmlns=\"http://www.w3.org/2000/svg\"><polygon points=\"20,150 300,150 220,40 60,40\" fill=\"none\" stroke=\"#1c2430\" stroke-width=\"2\"/><line x1=\"60\" y1=\"150\" x2=\"60\" y2=\"40\" stroke=\"#1c2430\" stroke-width=\"1.3\" stroke-dasharray=\"4,3\"/><rect x=\"60\" y=\"138\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#1c2430\" stroke-width=\"1.2\"/><path d=\"M 38 150 A 18 18 0 0 1 33 133\" fill=\"none\" stroke=\"#c62828\" stroke-width=\"1.5\"/><path d=\"M 282 150 A 18 18 0 0 0 287 133\" fill=\"none\" stroke=\"#c62828\" stroke-width=\"1.5\"/><text x=\"130\" y=\"30\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">15 cm</text><text x=\"68\" y=\"98\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">7 cm</text><text x=\"20\" y=\"172\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">5 cm</text><text x=\"8\" y=\"165\" font-size=\"14\" font-style=\"italic\">A</text><text x=\"55\" y=\"165\" font-size=\"14\" font-style=\"italic\">E</text><text x=\"303\" y=\"165\" font-size=\"14\" font-style=\"italic\">D</text><text x=\"50\" y=\"32\" font-size=\"14\" font-style=\"italic\">B</text><text x=\"225\" y=\"32\" font-size=\"14\" font-style=\"italic\">C</text></svg>", "a": "MS40"}, {"q": "Apskaičiuokite stačiakampio gretasienio tūrį, kai jo pagrindas yra taisyklingasis keturkampis, kurio kraštinės ilgis 6 cm, o aukštis 7,3 cm.", "a": "MjYyLjg="}, {"q": "Dviratis kainuoja 600 Eur. Nuolaidų metu jo kaina sumažėjo 30 %. Kiek kainuos dviratis po nuolaidos? Jei turite papildomą 20 % nuolaidą nuo naujos kainos, kiek galiausiai sumokėsite už dviratį? (Atsakymo lauke įrašykite TIK galutinę kainą.)", "pts": 2, "a": "MzM2"}, {"q": "Stačiakampio gretasienio formos dėžutės tūris 27 cm³. Dėžutės pagrindo plotas — 9 cm². Koks dėžutės aukštis?", "a": "Mw=="}, {"q": "Parke auga 55 beržai ir 99 ąžuolai. Užrašykite beržų ir ąžuolų skaičiaus santykį nesuprastinama trupmena.", "a": "NS85"}, {"q": "Jeigu 12a + 6b = 132, tai kam lygus reiškinys 4a + 2b − 25?", "a": "MTk="}, {"q": "Taškas K(4; 7) pažymėtas koordinačių plokštumoje. Kuriame ketvirtyje jis yra? (Atsakymą parašykite romėniškuoju skaitmeniu, pvz. II.)", "a": "SQ=="}, {"q": "Atskliauskite ir sutraukite panašiuosius narius: 3(a − 6) − 5(2a − 20) =", "pts": 2, "a": "4oiSN2EgKyA4Mg=="}, {"q": "Gazuoto gėrimo skardinė yra cilindro formos. Jos pagrindo spindulys 2,5 cm, o aukštis 12 cm. Kiek mililitrų gėrimo telpa šioje skardinėje? Atsakymą pateikite su raide π.", "pts": 2, "a": "NzXPgA=="}, {"q": "Kavinėje yra 160 klientų. Iš jų 15 % užsisakė kavos, 20 % — arbatos, o likusieji pasirinko sultis. Kiek klientų užsisakė sultis?", "pts": 2, "a": "MTA0"}]}, {"id": 3, "mc": [{"q": "Lukas nusprendė per metus nubėgti 500 km. Per pirmus 4 mėnesius jis nubėgo 180 km. Likusius metų mėnesius jis planuoja nubėgti vienodą atstumą kiekvieną mėnesį. Kiek kilometrų Lukas turės nubėgti kiekvieną mėnesį, kad pasiektų savo tikslą? Išrinkite lygtį, kuri atitinka uždavinio sąlygą.", "options": ["500 − x = 180", "x − 180 = 500", "180 + 8x = 500", "180 − 8x = 500"], "correct": 2}, {"q": "Kortų malkoje yra 52 kortos. Kokia tikimybė atsitiktinai ištraukti būgnų valetą?", "options": ["3/52", "4/52", "2/52", "1/52"], "correct": 3}, {"q": "Apskaičiuokite: 6⁴ : 6⁸ · 6⁹ : 6³.", "options": ["36", "216", "6", "1296"], "correct": 0}, {"q": "Atlikite veiksmus su laipsniais: 4³ − (3²)².", "options": ["46", "-17", "55", "145"], "correct": 1}, {"q": "Kuriuo atveju reiškinio 7d − 10 − 2d + 14,5 panašieji nariai sutraukti teisingai?", "options": ["-5d + 4,5", "9d + 4,5", "5d + 4,5", "5d − 4,5"], "correct": 2}, {"q": "Lygiašonio trikampio viršūnės kampas yra 52°. Kam lygus pagrindo kampas?", "options": ["59°", "128°", "52°", "64°"], "correct": 3}, {"q": "Kuris iš skaičių yra mažiausias sveikasis nelygybės 3x − 9 < 9x sprendinys?", "options": ["-1", "0", "-2", "1"], "correct": 0}, {"q": "Apskritimo ilgis yra 14π cm. Kam lygus skritulio plotas?", "options": ["7π cm²", "49π cm²", "98π cm²", "14π cm²"], "correct": 1}, {"q": "Mokinys turi 4 skirtingus marškinėlius, 6 megztinius ir 2 kelnes. Kiek skirtingų aprangos derinių jis gali sudaryti?", "options": ["24", "12", "48", "56"], "correct": 2}, {"q": "Lietuvai svarbus įvykis įvyko MDCCCLXV metais. Parašykite šią datą arabiškaisiais skaitmenimis ir apskaičiuokite, kiek laiko praėjo iki MMXXV metų.", "options": ["1875 m., 150 m.", "1765 m., 260 m.", "1865 m., 165 m.", "1865 m., 160 m."], "correct": 3}, {"q": "Apskaičiuokite: {rt:|252} =", "options": ["{rt:6|7}", "{rt:|252}", "{rt:6|42}", "{rt:36|7}"], "correct": 0}, {"q": "Užrašykite vienu reiškiniu (po šaknimi): {rt:3|10} =", "options": ["{rt:|13}", "{rt:|90}", "{rt:3|10}", "{rt:|30}"], "correct": 1}], "open": [{"q": "Remkitės brėžiniu ir apskaičiuokite lygiašonės trapecijos ABCD plotą (kampai prie pagrindo AD lygūs). BE — trapecijos aukštinė. Atsakymą pateikite kvadratiniais decimetrais.", "fig": "<svg viewBox=\"0 0 320 180\" width=\"280\" height=\"158\" style=\"display:block;margin:10px auto\" xmlns=\"http://www.w3.org/2000/svg\"><polygon points=\"20,150 300,150 220,40 60,40\" fill=\"none\" stroke=\"#1c2430\" stroke-width=\"2\"/><line x1=\"60\" y1=\"150\" x2=\"60\" y2=\"40\" stroke=\"#1c2430\" stroke-width=\"1.3\" stroke-dasharray=\"4,3\"/><rect x=\"60\" y=\"138\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#1c2430\" stroke-width=\"1.2\"/><path d=\"M 38 150 A 18 18 0 0 1 33 133\" fill=\"none\" stroke=\"#c62828\" stroke-width=\"1.5\"/><path d=\"M 282 150 A 18 18 0 0 0 287 133\" fill=\"none\" stroke=\"#c62828\" stroke-width=\"1.5\"/><text x=\"130\" y=\"30\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">12 cm</text><text x=\"68\" y=\"98\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">5 cm</text><text x=\"20\" y=\"172\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">1 cm</text><text x=\"8\" y=\"165\" font-size=\"14\" font-style=\"italic\">A</text><text x=\"55\" y=\"165\" font-size=\"14\" font-style=\"italic\">E</text><text x=\"303\" y=\"165\" font-size=\"14\" font-style=\"italic\">D</text><text x=\"50\" y=\"32\" font-size=\"14\" font-style=\"italic\">B</text><text x=\"225\" y=\"32\" font-size=\"14\" font-style=\"italic\">C</text></svg>", "a": "MC42NQ=="}, {"q": "Apskaičiuokite stačiakampio gretasienio tūrį, kai jo pagrindas yra taisyklingasis keturkampis, kurio kraštinės ilgis 9 cm, o aukštis 10,3 cm.", "a": "ODM0LjM="}, {"q": "Dviratis kainuoja 600 Eur. Nuolaidų metu jo kaina sumažėjo 30 %. Kiek kainuos dviratis po nuolaidos? Jei turite papildomą 10 % nuolaidą nuo naujos kainos, kiek galiausiai sumokėsite už dviratį? (Atsakymo lauke įrašykite TIK galutinę kainą.)", "pts": 2, "a": "Mzc4"}, {"q": "Stačiakampio gretasienio formos dėžutės tūris 40 cm³. Dėžutės pagrindo plotas — 8 cm². Koks dėžutės aukštis?", "a": "NQ=="}, {"q": "Parke auga 98 beržai ir 56 ąžuolai. Užrašykite beržų ir ąžuolų skaičiaus santykį nesuprastinama trupmena.", "a": "Ny80"}, {"q": "Jeigu 12a + 9b = 72, tai kam lygus reiškinys 4a + 3b − 15?", "a": "OQ=="}, {"q": "Taškas K(7; -8) pažymėtas koordinačių plokštumoje. Kuriame ketvirtyje jis yra? (Atsakymą parašykite romėniškuoju skaitmeniu, pvz. II.)", "a": "SVY="}, {"q": "Atskliauskite ir sutraukite panašiuosius narius: 5(a − 4) − 3(3a − 11) =", "pts": 2, "a": "4oiSNGEgKyAxMw=="}, {"q": "Gazuoto gėrimo skardinė yra cilindro formos. Jos pagrindo spindulys 4 cm, o aukštis 12 cm. Kiek mililitrų gėrimo telpa šioje skardinėje? Atsakymą pateikite su raide π.", "pts": 2, "a": "MTkyz4A="}, {"q": "Kavinėje yra 320 klientų. Iš jų 15 % užsisakė kavos, 30 % — arbatos, o likusieji pasirinko sultis. Kiek klientų užsisakė sultis?", "pts": 2, "a": "MTc2"}]}, {"id": 4, "mc": [{"q": "Rokas nusprendė per metus nubėgti 240 km. Per pirmus 5 mėnesius jis nubėgo 100 km. Likusius metų mėnesius jis planuoja nubėgti vienodą atstumą kiekvieną mėnesį. Kiek kilometrų Rokas turės nubėgti kiekvieną mėnesį, kad pasiektų savo tikslą? Išrinkite lygtį, kuri atitinka uždavinio sąlygą.", "options": ["240 − x = 100", "x − 100 = 240", "100 − 7x = 240", "100 + 7x = 240"], "correct": 3}, {"q": "Kortų malkoje yra 52 kortos. Kokia tikimybė atsitiktinai ištraukti širdžių valetą?", "options": ["1/52", "3/52", "4/52", "2/52"], "correct": 0}, {"q": "Apskaičiuokite: 2³ : 2⁴ · 2⁶ : 2⁶.", "options": ["2", "1/2", "1/4", "1"], "correct": 1}, {"q": "Atlikite veiksmus su laipsniais: 6³ − (3²)².", "options": ["198", "207", "135", "297"], "correct": 2}, {"q": "Kuriuo atveju reiškinio 3d − 10 − 7d + 9,8 panašieji nariai sutraukti teisingai?", "options": ["4d − 0,2", "-4d + 0,2", "10d − 0,2", "-4d − 0,2"], "correct": 3}, {"q": "Lygiašonio trikampio viršūnės kampas yra 60°. Kam lygus pagrindo kampas?", "options": ["60°", "65°", "120°", "70°"], "correct": 0}, {"q": "Kuris iš skaičių yra mažiausias sveikasis nelygybės 3x − 29 < 7x sprendinys?", "options": ["-8", "-7", "-6", "-5"], "correct": 1}, {"q": "Apskritimo ilgis yra 16π cm. Kam lygus skritulio plotas?", "options": ["8π cm²", "128π cm²", "64π cm²", "16π cm²"], "correct": 2}, {"q": "Mokinys turi 8 skirtingus marškinėlius, 4 megztinius ir 6 kelnes. Kiek skirtingų aprangos derinių jis gali sudaryti?", "options": ["200", "24", "32", "192"], "correct": 3}, {"q": "Lietuvai svarbus įvykis įvyko MDCLXIX metais. Parašykite šią datą arabiškaisiais skaitmenimis ir apskaičiuokite, kiek laiko praėjo iki MMXXV metų.", "options": ["1669 m., 356 m.", "1679 m., 346 m.", "1569 m., 456 m.", "1669 m., 361 m."], "correct": 0}, {"q": "Apskaičiuokite: {rt3:|192} =", "options": ["{rt3:|192}", "{rt3:4|3}", "{rt3:4|12}", "{rt3:64|3}"], "correct": 1}, {"q": "Užrašykite vienu reiškiniu (po šaknimi): {rt3:4|3} =", "options": ["{rt3:|48}", "{rt3:|12}", "{rt3:|192}", "{rt3:4|3}"], "correct": 2}], "open": [{"q": "Remkitės brėžiniu ir apskaičiuokite lygiašonės trapecijos ABCD plotą (kampai prie pagrindo AD lygūs). BE — trapecijos aukštinė. Atsakymą pateikite kvadratiniais decimetrais.", "fig": "<svg viewBox=\"0 0 320 180\" width=\"280\" height=\"158\" style=\"display:block;margin:10px auto\" xmlns=\"http://www.w3.org/2000/svg\"><polygon points=\"20,150 300,150 220,40 60,40\" fill=\"none\" stroke=\"#1c2430\" stroke-width=\"2\"/><line x1=\"60\" y1=\"150\" x2=\"60\" y2=\"40\" stroke=\"#1c2430\" stroke-width=\"1.3\" stroke-dasharray=\"4,3\"/><rect x=\"60\" y=\"138\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"#1c2430\" stroke-width=\"1.2\"/><path d=\"M 38 150 A 18 18 0 0 1 33 133\" fill=\"none\" stroke=\"#c62828\" stroke-width=\"1.5\"/><path d=\"M 282 150 A 18 18 0 0 0 287 133\" fill=\"none\" stroke=\"#c62828\" stroke-width=\"1.5\"/><text x=\"130\" y=\"30\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">8 cm</text><text x=\"68\" y=\"98\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">4 cm</text><text x=\"20\" y=\"172\" font-size=\"14\" font-family=\"Cambria Math,Georgia,serif\">2 cm</text><text x=\"8\" y=\"165\" font-size=\"14\" font-style=\"italic\">A</text><text x=\"55\" y=\"165\" font-size=\"14\" font-style=\"italic\">E</text><text x=\"303\" y=\"165\" font-size=\"14\" font-style=\"italic\">D</text><text x=\"50\" y=\"32\" font-size=\"14\" font-style=\"italic\">B</text><text x=\"225\" y=\"32\" font-size=\"14\" font-style=\"italic\">C</text></svg>", "a": "MC40"}, {"q": "Apskaičiuokite stačiakampio gretasienio tūrį, kai jo pagrindas yra taisyklingasis keturkampis, kurio kraštinės ilgis 8 cm, o aukštis 10,2 cm.", "a": "NjUyLjg="}, {"q": "Dviratis kainuoja 700 Eur. Nuolaidų metu jo kaina sumažėjo 10 %. Kiek kainuos dviratis po nuolaidos? Jei turite papildomą 15 % nuolaidą nuo naujos kainos, kiek galiausiai sumokėsite už dviratį? (Atsakymo lauke įrašykite TIK galutinę kainą.)", "pts": 2, "a": "NTM1LjU="}, {"q": "Stačiakampio gretasienio formos dėžutės tūris 96 cm³. Dėžutės pagrindo plotas — 12 cm². Koks dėžutės aukštis?", "a": "OA=="}, {"q": "Parke auga 32 beržai ir 72 ąžuolai. Užrašykite beržų ir ąžuolų skaičiaus santykį nesuprastinama trupmena.", "a": "NC85"}, {"q": "Jeigu 9a + 9b = 156, tai kam lygus reiškinys 3a + 3b − 5?", "a": "NDc="}, {"q": "Taškas K(-2; 6) pažymėtas koordinačių plokštumoje. Kuriame ketvirtyje jis yra? (Atsakymą parašykite romėniškuoju skaitmeniu, pvz. II.)", "a": "SUk="}, {"q": "Atskliauskite ir sutraukite panašiuosius narius: 5(a − 5) − 3(2a − 20) =", "pts": 2, "a": "4oiSYSArIDM1"}, {"q": "Gazuoto gėrimo skardinė yra cilindro formos. Jos pagrindo spindulys 4 cm, o aukštis 10 cm. Kiek mililitrų gėrimo telpa šioje skardinėje? Atsakymą pateikite su raide π.", "pts": 2, "a": "MTYwz4A="}, {"q": "Kavinėje yra 280 klientų. Iš jų 30 % užsisakė kavos, 35 % — arbatos, o likusieji pasirinko sultis. Kiek klientų užsisakė sultis?", "pts": 2, "a": "OTg="}]}]};
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbwtLoCXCohr46jsbMD4aBKIrVkyNKA1eDn-hdDmI3jeDSWcuV8TJyMRVw-2EZhHa2iakg/exec";
+function sheetsConfigured(){ return SHEETS_URL && SHEETS_URL.indexOf('__SHEETS') !== 0; }
+
+const ROMAN = ['I','II','III','IV','V','VI','VII','VIII'];
+
+// Lygiai (nebūtina): jei CFG.levels yra, registracijoje rodomas lygio pasirinkimas,
+// o variantų sąrašas ir vertinimas priklauso nuo pasirinkto lygio. Jei nėra — sena elgsena.
+const HAS_LEVELS = Array.isArray(CFG.levels) && CFG.levels.length > 0;
+let GRADING = CFG.grading;
+const lsel = document.getElementById('lygis');
+
+function currentVariants(){
+  if(HAS_LEVELS){ const l = CFG.levels.find(x=>x.id===lsel.value); return l ? l.variants : []; }
+  return CFG.variants;
+}
+const variantGrid = document.getElementById('variantGrid');
+function fillVariants(){
+  const vs = currentVariants();
+  variantGrid.innerHTML = vs.map((v,i)=>`
+    <label class="variant-choice"><input type="radio" name="variantas" value="${v.id}">
+    <span>${ROMAN[i]||v.id} variantas</span></label>`).join('');
+}
+if(HAS_LEVELS){
+  document.getElementById('lygisRow').style.display = '';
+  lsel.innerHTML = '<option value="">— pasirink —</option>' +
+    CFG.levels.map(l=>`<option value="${l.id}">${l.label}</option>`).join('');
+  lsel.addEventListener('change', fillVariants);
+} else {
+  fillVariants();
+}
+
+const sample = HAS_LEVELS ? CFG.levels[0].variants[0] : CFG.variants[0];
+const totalPts = sample.mc.reduce((s,q)=>s+(q.pts||GRADING.mc_points),0) + sample.open.reduce((s,q)=>s+(q.pts||GRADING.open_points),0);
+document.getElementById('eyebrow').textContent = (CFG.dalykas ? CFG.dalykas + ' · ' : '') + 'žinių patikrinimas';
+document.getElementById('hTitle').textContent = CFG.title || 'Žinių patikrinimas';
+document.getElementById('pillPts').textContent = totalPts + ' taškų';
+document.getElementById('pillMin').textContent = (CFG.trukme_min || '—') + ' minutės';
+
+let student = {}, variant = null;
+let leaveCount = 0, testActive = false;
+const LETTERS = ['A','B','C','D','E','F'];
+
+// ---- Klausimų seka (sujungti MC + atviri, rodomi po vieną) ----
+let QLIST = [], curQ = 0, mcSelected = [], openValues = [];
+
+function buildQList(){
+  QLIST = variant.mc.map((q,i)=>({type:'mc', i})).concat(variant.open.map((q,i)=>({type:'open', i})));
+  mcSelected = new Array(variant.mc.length).fill(null);
+  openValues = new Array(variant.open.length).fill('');
+  curQ = 0;
+  document.getElementById('prog').max = QLIST.length;
+  document.getElementById('answeredCount').textContent = '';
+}
+function buildNav(){
+  document.getElementById('nav').innerHTML = QLIST.map((_,k)=>
+    `<button type="button" id="navBtn${k}" onclick="gotoQ(${k})">${k+1}</button>`).join('');
+}
+function isAnswered(k){
+  const it = QLIST[k];
+  return it.type==='mc' ? mcSelected[it.i]!==null : openValues[it.i].trim()!=='';
+}
+function updateNav(){
+  QLIST.forEach((_,k)=>{
+    const b = document.getElementById('navBtn'+k);
+    b.classList.toggle('filled', isAnswered(k));
+    b.classList.toggle('current', k===curQ);
+  });
+  const answered = QLIST.filter((_,k)=>isAnswered(k)).length;
+  document.getElementById('answeredCount').textContent = `Atsakyta: ${answered} / ${QLIST.length}`;
+  document.getElementById('prog').value = answered;
+  document.getElementById('prevBtn').disabled = curQ===0;
+  document.getElementById('nextBtn').disabled = curQ===QLIST.length-1;
+}
+function gotoQ(k){
+  if(k<0 || k>=QLIST.length) return;
+  curQ = k;
+  renderCurrent();
+}
+function renderCurrent(){
+  const it = QLIST[curQ];
+  document.getElementById('qPos').textContent = `Klausimas ${curQ+1} / ${QLIST.length}`;
+  const card = document.getElementById('qCard');
+  if(it.type==='mc'){
+    const q = variant.mc[it.i];
+    card.innerHTML = `
+      <div class="sec-label">I dalis · Pasirink teisingą atsakymą (A–D)</div>
+      <div class="qtext">${fmtMath(q.q)}</div>
+      ${q.fig ? '<div class="qfig">'+q.fig+'</div>' : ''}
+      ${q.options.map((o,j)=>`
+        <label class="opt"><input type="radio" name="mcCur" value="${j}" ${mcSelected[it.i]===j?'checked':''}
+          onchange="mcSelected[${it.i}]=${j};updateNav()">
+          <span class="letter">${LETTERS[j]}</span><span>${fmtMath(o)}</span></label>`).join('')}`;
+  } else {
+    const q = variant.open[it.i];
+    const KEYS = ['a','b','c','x','y','π','²','³','√','+','−','·','/','(',')','=',','];
+    card.innerHTML = `
+      <div class="sec-label">II dalis · Atviro atsakymo klausimas</div>
+      <div class="qtext">${fmtMath(q.q)}</div>
+      ${q.fig ? '<div class="qfig">'+q.fig+'</div>' : ''}
+      <input type="text" id="openCur" placeholder="Tavo atsakymas" autocomplete="off"
+             inputmode="text" autocapitalize="off" spellcheck="false" value="${esc(openValues[it.i])}">
+      <div class="editor">
+        ${KEYS.map(k=>`<button type="button" class="ekey" onclick="insOpen('${k}')">${k}</button>`).join('')}
+        <button type="button" class="ekey" onclick="bkspOpen()">⌫</button>
+      </div>`;
+    document.getElementById('openCur').addEventListener('input', function(){
+      openValues[it.i] = this.value; updateNav();
+    });
+  }
+  updateNav();
+}
+
+function startTest(){
+  const k=val('klase'), v=val('vardas'), p=val('pavarde');
+  const sel = document.querySelector('input[name="variantas"]:checked');
+  const lv = HAS_LEVELS ? lsel.value : null;
+  if(!k||!v||!p||!sel || (HAS_LEVELS && !lv)){
+    document.getElementById('regWarn').textContent =
+      HAS_LEVELS ? 'Užpildyk visus laukus, pasirink lygį ir variantą.' : 'Užpildyk visus laukus ir pasirink variantą.';
+    return;
+  }
+  student={klase:k,vardas:v,pavarde:p,variantas:parseInt(sel.value)};
+  if(HAS_LEVELS){
+    const level=CFG.levels.find(x=>x.id===lv);
+    GRADING = (level && level.grading) ? level.grading : CFG.grading;
+    student.lygis = lv; student.lygis_label = level ? level.label : lv;
+  }
+  variant=currentVariants().find(x=>x.id===student.variantas);
+  buildQList();
+  buildNav();
+  renderCurrent();
+  document.getElementById('regScreen').classList.add('hidden');
+  document.getElementById('testScreen').classList.remove('hidden');
+  window.scrollTo(0,0);
+  enableIntegrity();
+  startTimer();
+}
+
+// ---- Testo trukmė (laikmatis) ----
+let timerId = null;
+function startTimer(){
+  const mins = parseInt(CFG.trukme_min) || 0;
+  if(mins <= 0) return;                       // 0 arba nenurodyta = be laiko limito
+  let remaining = mins * 60;
+  const box = document.getElementById('timerBox');
+  const val = document.getElementById('timerVal');
+  box.style.display = 'block';
+  function tick(){
+    const m = Math.floor(remaining/60), s = remaining % 60;
+    val.textContent = m + ':' + (s<10?'0':'') + s;
+    if(remaining <= 60) box.classList.add('low');   // paskutinė minutė — raudona
+    if(remaining <= 0){
+      clearInterval(timerId); timerId = null;
+      const w = document.getElementById('testWarn');
+      if(w) w.textContent = '⏱ Laikas baigėsi — testas pateikiamas automatiškai.';
+      window._confirmed = true;                      // apeinam neatsakytų klausimų patvirtinimą
+      submitTest();
+      return;
+    }
+    remaining--;
+  }
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+
+/* ---- Sąžiningumo stebėjimas ----
+   Negalime užrakinti kompiuterio iš naršyklės, bet galime:
+   1) atidaryti testą per visą ekraną,
+   2) suskaičiuoti, kiek kartų mokinys išėjo iš testo lango (perjungė langą,
+      atidarė kitą programą/skaičiuotuvą) — tai matys mokytoja Excel'yje,
+   3) uždrausti kopijavimą / dešinį pelės klavišą.
+   Tikram užrakinimui naudok Safe Exam Browser (nemokama). */
+function enableIntegrity(){
+  testActive = true;
+  try{ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }catch(e){}
+  setTimeout(function(){
+    window.addEventListener('blur', onAway);
+    window.addEventListener('focus', onBack);
+    document.addEventListener('visibilitychange', function(){ document.hidden ? onAway() : onBack(); });
+  }, 500);
+  if(!window._focusTimer) window._focusTimer = setInterval(function(){
+    if(document.hidden || !document.hasFocus()) onAway();
+  }, 1000);
+  document.addEventListener('contextmenu', e=>{ if(testActive) e.preventDefault(); });
+  document.addEventListener('copy', e=>{ if(testActive) e.preventDefault(); });
+  document.addEventListener('paste', e=>{ if(testActive) e.preventDefault(); });
+}
+let away = false, awayStart = 0, awayMs = 0;
+function fmtDur(s){ const m=Math.floor(s/60), r=s%60; return m>0 ? (m+' min '+r+' s') : (r+' s'); }
+function onAway(){
+  if(!testActive || away) return;
+  away = true; leaveCount++; awayStart = Date.now();
+  const b=document.getElementById('exitBanner');
+  if(b){ b.style.display='block'; b.textContent = `⚠ Užfiksuotas išėjimas iš testo lango (kartų: ${leaveCount}). Grįžk į testą!`; }
+  const w=document.getElementById('testWarn');
+  if(w) w.textContent = `⚠ Išėjai iš testo lango. Užfiksuota (kartų: ${leaveCount}).`;
+}
+function onBack(){
+  if(away && awayStart){ awayMs += Date.now() - awayStart; awayStart = 0; }
+  away = false;
+}
+function awaySeconds(){
+  let ms = awayMs;
+  if(away && awayStart) ms += Date.now() - awayStart;
+  return Math.round(ms/1000);
+}
+function val(id){return document.getElementById(id).value.trim();}
+
+function esc(s){return (s+'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+// {tbl:a,b,c|d,e,f} -> maža x/y lentelė (po esc() — saugu, nes pati HTML struktūra čia
+// trusted, ne vartotojo įvestis). Naudojama lentelę-atitikti-formulę / lentelę-skaityti
+// uždaviniams, kad x/y poros būtų matomos kaip tikra lentelė, ne sąrašas kableliais.
+function fmtTbl(s){
+  return s.replace(/\{tbl:([^|{}]*)\|([^|{}]*)\}/g, function(_, row1, row2){
+    var td = function(v){ return '<td style="border:1px solid #c7d0dc;padding:5px 12px;text-align:center;min-width:26px">'+v+'</td>'; };
+    var tr = function(label, vals){ return '<tr>'+td('<b>'+label+'</b>')+vals.split(',').map(td).join('')+'</tr>'; };
+    return '<table style="border-collapse:collapse;margin:6px 0 0">'+tr('x', row1)+tr('y', row2)+'</table>';
+  });
+}
+// {rt:coef|radicand} / {rt3:coef|radicand} -> tikra šaknis su vinkuliu (MathML <msqrt>/<mroot>),
+// ne plokščias √250 tekstas. coef gali būti tuščias (vien √radicand).
+function fmtRoot(s){
+  s = s.replace(/\{rt3:([^|{}]*)\|(\d+)\}/g, function(_, coef, rad){
+    return '<math>'+(coef?'<mn>'+coef+'</mn>':'')+'<mroot><mn>'+rad+'</mn><mn>3</mn></mroot></math>';
+  });
+  s = s.replace(/\{rt:([^|{}]*)\|(\d+)\}/g, function(_, coef, rad){
+    return '<math>'+(coef?'<mn>'+coef+'</mn>':'')+'<msqrt><mn>'+rad+'</mn></msqrt></math>';
+  });
+  return s;
+}
+// Matematinis formatavimas: trupmena (skaičius/skaičius, raidė/skaičius, skaičius/raidė,
+// raidė/raidė — pvz. 4/x, x/6, k/x) -> MathML (<math><mfrac>). Vienos raidės ribojimas
+// (ne \w+) apsaugo vienetus kaip „20 km/h" nuo klaidingo pavertimo trupmena.
+function fmtMath(s){
+  return fmtRoot(fmtTbl(esc(s))).replace(/\b(\d+(?:,\d+)?|[a-z])\/(\d+(?:,\d+)?|[a-z])\b/g, function(_, num, den){
+    var ne = /^[a-z]$/.test(num) ? '<mi>'+num+'</mi>' : '<mn>'+num+'</mn>';
+    var de = /^[a-z]$/.test(den) ? '<mi>'+den+'</mi>' : '<mn>'+den+'</mn>';
+    return '<math><mfrac>'+ne+de+'</mfrac></math>';
+  });
+}
+
+function b64utf8(s){
+  try{ return decodeURIComponent(Array.prototype.map.call(atob(s),
+    c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join('')); }
+  catch(e){ return ''; }
+}
+function _gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a||1;}
+function _rational(s){
+  if(!s) return null;
+  let m=s.match(/^([+-]?\d+)\/([+-]?\d+)$/);
+  if(m){ let n=parseInt(m[1],10), d=parseInt(m[2],10); if(d===0) return null; if(d<0){n=-n;d=-d;} const g=_gcd(n,d); return (n/g)+'/'+(d/g); }
+  if(/^[+-]?\d+$/.test(s)) return parseInt(s,10)+'/1';
+  if(s.indexOf('.')>=0 && /^[+-]?(\d+\.\d*|\.\d+)$/.test(s)){
+    let neg=/^-/.test(s), t=s.replace(/^[+-]/,''), p=t.split('.'), ip=p[0]||'0', fp=p[1]||'';
+    let den=Math.pow(10,fp.length), numr=parseInt(ip+fp,10); if(isNaN(numr)) return null; if(neg)numr=-numr;
+    const g=_gcd(numr,den); return (numr/g)+'/'+(den/g);
+  }
+  return null;
+}
+function normalize(s){
+  s=(s||'').trim();
+  if(s.indexOf('=')>=0) s=s.slice(s.lastIndexOf('=')+1);
+  s=s.replace(/\s+[\p{L}.]+$/u,'').trim();
+  s=s.toLowerCase().replace(/\s+/g,'');
+  s=s.replace(/[−–—]/g,'-').replace(/[·*]/g,'').replace(/,/g,'.');
+  s=s.replace(/²/g,'^2').replace(/³/g,'^3');
+  const _r=_rational(s); if(_r!==null) return 'r'+_r;
+  if(!/^[+-]/.test(s)) s='+'+s;
+  const tokens=s.match(/[+-][^+-]+/g)||[];
+  const terms=tokens.map(t=>{
+    const sign=t[0]==='-'?-1:1; let rest=t.slice(1);
+    const mNum=rest.match(/^(\d*\.?\d*)/);
+    let coef=mNum&&mNum[1]!==''?parseFloat(mNum[1]):1;
+    let vars=rest.slice(mNum?mNum[1].length:0);
+    vars=vars.replace(/([a-z])\^(\d)/g,(_,l,n)=>l.repeat(parseInt(n)));
+    vars=vars.split('').filter(ch=>/[a-z]/.test(ch)).sort().join('');
+    return {coef:sign*coef,vars};
+  }).filter(t=>t.coef!==0||t.vars!=='');
+  const map={}; terms.forEach(t=>{map[t.vars]=(map[t.vars]||0)+t.coef;});
+  const canon=Object.keys(map).filter(k=>map[k]!==0).map(k=>map[k]+':'+k).sort();
+  return canon.length?canon.join('+'):'0';
+}
+
+function insOpen(ch){
+  const el=document.getElementById('openCur');
+  const s=el.selectionStart ?? el.value.length, e=el.selectionEnd ?? el.value.length;
+  el.value = el.value.slice(0,s) + ch + el.value.slice(e);
+  const pos=s+ch.length; el.focus(); el.setSelectionRange(pos,pos);
+  el.dispatchEvent(new Event('input'));
+}
+function bkspOpen(){
+  const el=document.getElementById('openCur');
+  const s=el.selectionStart, e=el.selectionEnd;
+  if(s===e && s>0){ el.value=el.value.slice(0,s-1)+el.value.slice(e); el.focus(); el.setSelectionRange(s-1,s-1); }
+  else if(s!==e){ el.value=el.value.slice(0,s)+el.value.slice(e); el.focus(); el.setSelectionRange(s,s); }
+  el.dispatchEvent(new Event('input'));
+}
+
+function submitTest(){
+  const unanswered = QLIST.filter((_,k)=>!isAnswered(k)).length;
+  if(unanswered>0){
+    document.getElementById('testWarn').textContent =
+      `Liko neatsakyta klausimų: ${unanswered}. Jei nori pateikti vis tiek, spausk dar kartą.`;
+    if(!window._confirmed){ window._confirmed=true; return; }
+  }
+  let correct=0, mcPts=0;
+  variant.mc.forEach((q,i)=>{ if(mcSelected[i]===q.correct){ correct++; mcPts += (q.pts||GRADING.mc_points); } });
+  const mcMax = variant.mc.reduce((s,q)=>s+(q.pts||GRADING.mc_points),0);
+
+  const openPts=[]; let openCorrect=0;
+  variant.open.forEach((q,i)=>{
+    const v=openValues[i].trim();
+    let pts=0;
+    if(q.a){ const key=b64utf8(q.a); if(v && normalize(v)===normalize(key)){ pts=(q.pts||GRADING.open_points); openCorrect++; } }
+    openPts.push(pts);
+  });
+  const openMax = variant.open.reduce((s,q)=>s+(q.pts||GRADING.open_points),0);
+
+  const total = mcPts + openPts.reduce((a,b)=>a+b,0);
+  const totalMax = mcMax + openMax;
+  const pct = totalMax ? total/totalMax : 0;
+  const grade = gradeFromPct(pct);
+
+  testActive = false;
+  if(timerId){ clearInterval(timerId); timerId = null; }
+  document.getElementById('timerBox').style.display = 'none';
+  try{ if(document.exitFullscreen && document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+  student.result = {
+    ...student,
+    mc_atsakymai: mcSelected, mc_teisingai: correct, mc_taskai: mcPts, mc_max: mcMax,
+    atviri_atsakymai: openValues, atviri_taskai: openPts, open_teisingai: openCorrect,
+    open_taskai: openPts.reduce((a,b)=>a+b,0), open_max: openMax,
+    viso_taskai: total, viso_max: totalMax, procentai: pct, pazymys: grade,
+    isejo_is_lango: leaveCount>0 ? (leaveCount + ' (' + fmtDur(awaySeconds()) + ')') : 0,
+    laikas: new Date().toISOString()
+  };
+  showResult({correct, mcPts, mcMax, openCorrect, openSum: openPts.reduce((a,b)=>a+b,0), openMax, total, totalMax, pct, grade});
+  document.getElementById('testScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  window.scrollTo(0,0);
+  sendToSheets();
+}
+
+let _sent = false, _sheetTimer = null;
+function sendToSheets(){
+  const note = document.getElementById('sheetNote');
+  if(!sheetsConfigured()){
+    if(note){ note.textContent = ''; note.className = 'sheet-status'; }
+    return;
+  }
+  if(!student.result) return;
+  note.className = 'sheet-status sending';
+  note.textContent = '⏳ Siunčiama mokytojai…';
+
+  const old = document.getElementById('sheetFrame');
+  if(old) old.remove();
+  const ifr = document.createElement('iframe');
+  ifr.name = 'sheetFrame'; ifr.id = 'sheetFrame'; ifr.style.display = 'none';
+  document.body.appendChild(ifr);
+
+  let done = false;
+  function ok(){
+    if(done) return; done = true;
+    if(_sheetTimer){ clearTimeout(_sheetTimer); _sheetTimer = null; }
+    _sent = true;
+    note.className = 'sheet-status ok';
+    note.textContent = '✓ Rezultatas išsiųstas mokytojai.';
+    const btn = document.getElementById('dlBtn');
+    if(btn) btn.textContent = '⬇ Atsisiųsti rezultatą (atsarginė kopija)';
+  }
+
+  const form = document.createElement('form');
+  form.method = 'POST'; form.action = SHEETS_URL; form.target = 'sheetFrame';
+  form.style.display = 'none';
+  const inp = document.createElement('input');
+  inp.type = 'hidden'; inp.name = 'data'; inp.value = JSON.stringify(student.result);
+  form.appendChild(inp);
+  if (CFG.sheet_id) {
+    const inpSid = document.createElement('input');
+    inpSid.type = 'hidden'; inpSid.name = 'sheet_id'; inpSid.value = CFG.sheet_id;
+    form.appendChild(inpSid);
+  }
+  document.body.appendChild(form);
+  form.submit();
+  if(form.parentNode) form.parentNode.removeChild(form);
+
+  setTimeout(function(){ ifr.onload = ok; }, 0);
+
+  _sheetTimer = setTimeout(function(){
+    if(done) return; done = true;
+    note.className = 'sheet-status err';
+    note.innerHTML = '⚠ Nepavyko patvirtinti išsiuntimo. Atsisiųsk rezultatą žemiau ir atsiųsk mokytojai.' +
+      '<br><button type="button" class="retry" onclick="sendToSheets()">↻ Bandyti siųsti dar kartą</button>';
+  }, 15000);
+}
+
+function gradeFromPct(pct){
+  for(const [t,g] of GRADING.scale){ if(pct*100>=t) return g; }
+  return GRADING.scale[GRADING.scale.length-1][1];
+}
+function commentFromPct(pct){
+  for(const [t,c] of GRADING.comments){ if(pct*100>=t) return c; }
+  return GRADING.comments[GRADING.comments.length-1][1];
+}
+
+function showResult(r){
+  document.getElementById('resultInfo').innerHTML = `
+    <div class="result-row"><span>Mokinys</span><b>${esc(student.vardas)} ${esc(student.pavarde)}, ${esc(student.klase)}</b></div>
+    ${ student.lygis_label ? `<div class="result-row"><span>Lygis</span><b>${esc(student.lygis_label)}</b></div>` : '' }
+    <div class="result-row"><span>Variantas</span><b>${student.variantas}</b></div>
+    <div class="result-row"><span>I dalis (A–D) teisingai</span><b>${r.correct} iš ${variant.mc.length} (${r.mcPts} t.)</b></div>
+    <div class="result-row"><span>II dalis (atviri) teisingai</span><b>${r.openCorrect} iš ${variant.open.length} (${r.openSum} t.)</b></div>
+    <div class="result-row"><span>Viso taškų</span><b>${r.total} iš ${r.totalMax}</b></div>
+    <div class="result-big">${Math.round(r.pct*100)}%</div>
+    <div class="result-row"><span>Pažymys</span><span class="grade">${r.grade}</span></div>
+    <div class="result-row"><span>Išėjimai iš testo lango</span><b style="${leaveCount>0?'color:#b91c1c':''}">${leaveCount>0 ? leaveCount+' ('+fmtDur(awaySeconds())+')' : 0}</b></div>
+    <div class="comment">${commentFromPct(r.pct)}</div>
+    ${ sheetsConfigured()
+        ? '<div class="note muted">Tavo rezultatas siunčiamas mokytojai automatiškai — palauk žinutės žemiau.</div>'
+        : '<div class="note muted">Nepamiršk atsisiųsti rezultato ir jį atsiųsti mokytojai (kad patektų į bendrą lentelę).</div>' }`;
+}
+
+function downloadResult(){
+  const data = JSON.stringify(student.result, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safe = s => (s||'').replace(/[^\p{L}\p{N}]+/gu,'_');
+  a.href = url;
+  a.download = `rezultatas_${safe(student.pavarde)}_${safe(student.vardas)}_${safe(student.klase)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  document.getElementById('dlNote').textContent =
+    'Failas atsisiųstas. Atsiųsk jį mokytojai (pvz., per Teams ar el. paštu).';
+}
+</script>
+</body>
+</html>
