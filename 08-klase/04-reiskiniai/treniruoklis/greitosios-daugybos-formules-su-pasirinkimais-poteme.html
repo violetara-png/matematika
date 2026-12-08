@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treniruoklis su pasirinkimais: Greitosios daugybos formulės (8 klasė)</title>
+<style>
+  :root{
+    --smelis:#faf6ef; --popierius:#fff; --rasalas:#2c2620; --pilka:#6f665c;
+    --linija:#e7ddcf; --sildyta:#c9603f; --sildyta-t:#fbf1ea;
+    --zalia:#4f8a52; --zalia-f:#eaf4ea; --raudona:#c0504a; --raudona-f:#fbeeed;
+    --geltona:#f3ead7; --melyna:#4a6d8c;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--smelis); color:var(--rasalas);
+    font-family:"Segoe UI",system-ui,sans-serif; line-height:1.5; font-size:16px;}
+  .wrap{max-width:640px; margin:0 auto; padding:18px 16px 60px;}
+  header h1{font-size:21px; margin:8px 0 2px;}
+  header p{color:var(--pilka); font-size:13.5px; margin:0 0 14px;}
+
+  .panelas{background:var(--popierius); border:1px solid var(--linija); border-radius:12px;
+    padding:16px 18px; margin-bottom:16px; box-shadow:0 2px 10px rgba(60,40,20,.05);}
+  .lauko-pavad{display:block; font-weight:700; font-size:13.5px; margin-bottom:6px;}
+  select{display:block; width:100%; font:inherit; font-size:15px; padding:10px 12px;
+    border:1.5px solid var(--linija); border-radius:8px; background:var(--popierius); color:inherit;}
+  select:focus{outline:none; border-color:var(--sildyta);}
+  .valdymas{display:flex; gap:14px; align-items:end; flex-wrap:wrap; margin-bottom:10px;}
+  .valdymas > div{flex:1; min-width:200px;}
+  button#naujas{border:none; border-radius:10px; padding:10px 18px; font:inherit; font-weight:650;
+    font-size:14.5px; cursor:pointer; background:var(--geltona); color:var(--rasalas); white-space:nowrap;}
+  button#naujas:hover{background:#ecdfc0;}
+  .pastaba{font-size:13px; color:var(--pilka); margin:10px 0 0;}
+
+  .juosta{background:var(--popierius); border:1px solid var(--linija); border-radius:12px;
+    padding:14px 16px; margin-bottom:16px; box-shadow:0 2px 10px rgba(60,40,20,.05);}
+  .juosta .virs{display:flex; justify-content:space-between; align-items:baseline; font-size:13px; color:var(--pilka);}
+  .juosta .virs b{color:var(--rasalas); font-size:15px;}
+  .baras{height:10px; background:var(--geltona); border-radius:8px; overflow:hidden; margin-top:7px;}
+  .baras > div{height:100%; width:0%; background:linear-gradient(90deg,#e0a05a,#7fae5f);
+    border-radius:8px; transition:width .35s ease;}
+
+  .korta{background:var(--popierius); border:1px solid var(--linija); border-radius:12px;
+    padding:22px 20px; box-shadow:0 2px 10px rgba(60,40,20,.05);}
+  .tipas{display:inline-block; background:var(--geltona); color:var(--pilka);
+    font-size:12px; padding:3px 10px; border-radius:20px; margin-bottom:14px;}
+  h2.uzduotis{font-size:19px; margin:0 0 14px; line-height:1.4;}
+  .reiskinys{background:var(--zalia-f); border:1px solid #cfe3cf; border-radius:10px; padding:14px 16px;
+    font-family:"Cambria Math",Cambria,Georgia,serif; font-size:24px; text-align:center; margin-bottom:6px;}
+
+  .variantai{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0 0;}
+  @media (max-width:420px){ .variantai{grid-template-columns:1fr;} }
+  .variantas{display:flex; align-items:center; gap:10px; border:1.5px solid var(--linija);
+    background:var(--popierius); border-radius:10px; padding:11px 14px; cursor:pointer;
+    font-family:"Cambria Math",Cambria,Georgia,serif; font-size:16.5px; text-align:left;}
+  .variantas:hover{border-color:var(--sildyta);}
+  .variantas .zenklas{flex:none; width:22px; height:22px; border-radius:50%; border:1.5px solid var(--linija);
+    display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:700;
+    font-family:"Segoe UI",system-ui,sans-serif; color:var(--pilka);}
+  .variantas:disabled{cursor:default;}
+  .variantas.ok{border-color:var(--zalia); background:var(--zalia-f);}
+  .variantas.ok .zenklas{border-color:var(--zalia); background:var(--zalia); color:#fff;}
+  .variantas.bad{border-color:var(--raudona); background:var(--raudona-f);}
+  .variantas.bad .zenklas{border-color:var(--raudona); background:var(--raudona); color:#fff;}
+
+  .veiksmai{display:flex; gap:10px; margin-top:16px; align-items:center; flex-wrap:wrap;}
+  .btn{border:none; border-radius:10px; padding:10px 20px; font-size:15px; font-weight:600;
+    cursor:pointer; font-family:inherit;}
+  .btn-p{background:var(--sildyta); color:#fff;}
+  .btn-a{background:var(--geltona); color:var(--rasalas);}
+  .btn:active{transform:translateY(1px);}
+
+  .fb{min-height:1.4em; margin:12px 0 0; font-weight:650; font-size:14.5px;}
+  .fb.ok{color:var(--zalia);}
+  .fb.bad{color:var(--raudona);}
+  .sprendimas{margin-top:10px; background:#fbfaf7; border:1px solid var(--linija);
+    border-radius:10px; padding:12px 14px; font-size:14px; display:none;}
+  .sprendimas b{color:var(--melyna);}
+
+  .baigta{text-align:center;}
+  .baigta h2{font-size:21px; margin:4px 0 8px;}
+  .baigta p{color:var(--pilka); margin:0 0 4px;}
+
+  .apacia{margin-top:20px; font-size:12.5px; color:var(--pilka); text-align:center; line-height:1.6;}
+  .apacia b{color:var(--rasalas);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Treniruoklis su pasirinkimais: Greitosios daugybos formulės</h1>
+    <p>4 skyrius „Reiškiniai“ · Greitosios daugybos formulės · pasirink potemę, tada spręsk 10 užduočių iš eilės</p>
+  </header>
+
+  <div class="panelas">
+    <div class="valdymas">
+      <div>
+        <label class="lauko-pavad" for="potema">Pasirink potemę</label>
+        <select id="potema">
+          <option value="suma2">Sumos kvadratas (a + b)²</option>
+          <option value="skirtumas2">Skirtumo kvadratas (a − b)²</option>
+          <option value="kvadratuskirtumas">Kvadratų skirtumas (a − b)(a + b)</option>
+          <option value="daugikliais">Skaidymas daugikliais (atgal)</option>
+          <option value="mintinai">Greitas skaičiavimas mintinai</option>
+          <option value="mix">Visos potemės (maišytai)</option>
+        </select>
+      </div>
+      <button id="naujas">↻ Naujas rinkinys</button>
+    </div>
+    <p class="pastaba">Pasirink vieną iš keturių atsakymo variantų. Po atsakymo parodomas paaiškinimas.</p>
+  </div>
+
+  <div class="juosta">
+    <div class="virs"><span id="busena">Užduotis 1 iš 10</span><b id="skaitlis">0/10 atlikta</b></div>
+    <div class="baras"><div id="baras"></div></div>
+  </div>
+
+  <div class="korta" id="korta"></div>
+
+  <div class="apacia">Bandymų skaičius neribotas. Kiekvienas uždavinys su naujais skaičiais ir naujais variantais.</div>
+</div>
+
+<script>
+'use strict';
+function randint(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+function choice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+const VARS = ['x','y','a','b','m','n','p','q'];
+
+function term(coef, letters){ return { coef, letters }; }
+function bodyOf(coef, letters){
+  const abs = Math.abs(coef);
+  return (abs === 1 && letters ? '' : String(abs)) + letters;
+}
+function signedStr(list){
+  if(!list.length) return '0';
+  return list.map((t, i) => {
+    const body = bodyOf(t.coef, t.letters);
+    if(i === 0) return (t.coef < 0 ? '−' : '') + body;
+    return (t.coef < 0 ? ' − ' : ' + ') + body;
+  }).join('');
+}
+
+// Suma kvadratas: (c1·v + k)² = c1²v² + 2·c1·k·v + k²
+function genSuma2(){
+  const v = choice(VARS), c1 = randint(1,6), k = randint(2,12);
+  const term1 = (c1===1?'':c1) + v;
+  const expr = `(${term1} + ${k})²`;
+  const a2 = c1*c1, mid = 2*c1*k, b2 = k*k;
+  const correct = signedStr([term(a2, v+'²'), term(mid, v), term(b2,'')]);
+  const wrong1 = signedStr([term(a2, v+'²'), term(b2,'')]);                 // pamiršta 2ab
+  const wrong2 = signedStr([term(a2, v+'²'), term(-mid, v), term(b2,'')]);  // blogas vidurio ženklas
+  const wrong3 = c1===1
+    ? signedStr([term(a2, v+'²'), term(c1*k, v), term(b2,'')])               // pamiršo daugiklį 2 viduriniame naryje
+    : signedStr([term(c1, v+'²'), term(mid, v), term(b2,'')]);               // nepakėlė koeficiento kvadratu
+  return { label:'Sumos kvadratas', heading:'Pakelk dvinarį kvadratu pagal formulę (a + b)² = a² + 2ab + b².', expr,
+    correct, options:[correct, wrong1, wrong2, wrong3],
+    explain:`a = ${term1}, b = ${k}. a² = ${bodyOf(a2,v+'²')}, 2ab = ${bodyOf(mid,v)}, b² = ${b2}. Suma: ${correct}` };
+}
+
+// Skirtumo kvadratas: (c1·v − k)² = c1²v² − 2·c1·k·v + k²
+function genSkirtumas2(){
+  const v = choice(VARS), c1 = randint(1,6), k = randint(2,12);
+  const term1 = (c1===1?'':c1) + v;
+  const expr = `(${term1} − ${k})²`;
+  const a2 = c1*c1, mid = -2*c1*k, b2 = k*k;
+  const correct = signedStr([term(a2, v+'²'), term(mid, v), term(b2,'')]);
+  const wrong1 = signedStr([term(a2, v+'²'), term(mid, v), term(-b2,'')]);  // b² su minusu
+  const wrong2 = signedStr([term(a2, v+'²'), term(-mid, v), term(b2,'')]); // blogas vidurio ženklas
+  const wrong3 = signedStr([term(a2, v+'²'), term(b2,'')]);                // pamiršta 2ab
+  return { label:'Skirtumo kvadratas', heading:'Pakelk dvinarį kvadratu pagal formulę (a − b)² = a² − 2ab + b².', expr,
+    correct, options:[correct, wrong1, wrong2, wrong3],
+    explain:`a = ${term1}, b = ${k}. a² = ${bodyOf(a2,v+'²')}, −2ab = ${bodyOf(mid,v)}, b² = +${b2} (nes (−b)² = b²). Suma: ${correct}` };
+}
+
+// Kvadratų skirtumas: (c1·v − k)(c1·v + k) = c1²v² − k²
+function genKvadratuSkirtumas(){
+  const v = choice(VARS), c1 = randint(1,6), k = randint(2,12);
+  const term1 = (c1===1?'':c1) + v;
+  const expr = `(${term1} − ${k})(${term1} + ${k})`;
+  const a2 = c1*c1, b2 = k*k;
+  const correct = signedStr([term(a2, v+'²'), term(-b2,'')]);
+  const wrong1 = signedStr([term(a2, v+'²'), term(b2,'')]);                       // plius vietoj minuso
+  const wrong2 = signedStr([term(a2, v+'²'), term(-2*c1*k, v), term(b2,'')]);      // pridėjo vidurinį narį
+  const wrong3 = c1===1
+    ? signedStr([term(a2, v+'²'), term(-k,'')])                                    // pamiršo pakelti b kvadratu
+    : signedStr([term(c1, v+'²'), term(-b2,'')]);                                  // nepakėlė koeficiento kvadratu
+  return { label:'Kvadratų skirtumas', heading:'Padaugink pagal formulę (a − b)(a + b) = a² − b².', expr,
+    correct, options:[correct, wrong1, wrong2, wrong3],
+    explain:`a = ${term1}, b = ${k}. Vidurinių narių nėra — jie susinaikina. a² − b² = ${correct}` };
+}
+
+// Skaidymas daugikliais atgal: c1²v² − k² = (c1·v − k)(c1·v + k)
+function genDaugikliais(){
+  const v = choice(VARS), c1 = choice([1,2,3,4,5,6]), k = randint(2,12);
+  const a2 = c1*c1, b2 = k*k;
+  const term1 = (c1===1?'':c1) + v;
+  const expr = signedStr([term(a2, v+'²'), term(-b2,'')]);
+  const correct = `(${term1} − ${k})(${term1} + ${k})`;
+  const wrong1 = `(${term1} − ${k})²`;
+  const wrong2 = `(${term1} + ${k})²`;
+  const wrong3 = `(${term1} − ${b2})(${term1} + ${b2})`;  // k² vietoj k
+  return { label:'Skaidymas daugikliais', heading:'Išskaidyk reiškinį daugikliais pagal formulę a² − b² = (a − b)(a + b).', expr,
+    correct, options:[correct, wrong1, wrong2, wrong3],
+    explain:`Atpažink kvadratus: ${bodyOf(a2,v+'²')} = (${term1})² ir ${b2} = ${k}². Todėl ${expr} = ${correct}` };
+}
+
+// Greitas skaičiavimas mintinai
+function genMintinai(){
+  const base = choice([10,20,30,40,50,60,70,80,90]);
+  if(Math.random() < 0.5){
+    const d = randint(1,4), sign = choice([1,-1]);
+    const N = base + sign*d;
+    const expr = `${N}²`;
+    const correct = String(N*N);
+    const wrong1 = String(base*base + d*d);                         // pamiršo 2ab
+    const wrong2 = String(base*base - sign*2*base*d + d*d);          // blogas vidurio ženklas
+    const wrong3 = String(base*base + sign*2*base*d);                // pamiršo d²
+    return { label:'Greitas skaičiavimas mintinai', heading:`Apskaičiuok greituoju būdu: ${expr}`, expr:'',
+      correct, options:[correct, wrong1, wrong2, wrong3],
+      explain:`${N} = ${base} ${sign>0?'+':'−'} ${d}. (${base} ${sign>0?'+':'−'} ${d})² = ${base}² ${sign>0?'+':'−'} 2·${base}·${d} + ${d}² = ${N*N}` };
+  } else {
+    const d = randint(1,4);
+    const n1 = base-d, n2 = base+d;
+    const expr = `${n1} · ${n2}`;
+    const correct = String(base*base - d*d);
+    const wrong1 = String(base*base + d*d);        // plius vietoj minuso
+    const wrong2 = String(base*base);              // pamiršo d²
+    const wrong3 = String(n1*n1);                  // padaugino kaip kvadratą
+    return { label:'Greitas skaičiavimas mintinai', heading:`Apskaičiuok greituoju būdu: ${expr}`, expr:'',
+      correct, options:[correct, wrong1, wrong2, wrong3],
+      explain:`${n1} = ${base} − ${d}, ${n2} = ${base} + ${d}. (${base}−${d})(${base}+${d}) = ${base}² − ${d}² = ${base*base} − ${d*d} = ${base*base-d*d}` };
+  }
+}
+
+const GENERATORIAI = { suma2:genSuma2, skirtumas2:genSkirtumas2, kvadratuskirtumas:genKvadratuSkirtumas, daugikliais:genDaugikliais, mintinai:genMintinai };
+const EILE = ['suma2','skirtumas2','kvadratuskirtumas','daugikliais','mintinai'];
+
+function sudarytiRinkini(potema){
+  if(potema === 'mix'){
+    return Array.from({length:10}, (_, i) => GENERATORIAI[EILE[i % EILE.length]]());
+  }
+  return Array.from({length:10}, () => GENERATORIAI[potema]());
+}
+
+const $ = id => document.getElementById(id);
+let problemos, indeksas, pirmuKartu;
+
+function pradeti(){
+  problemos = sudarytiRinkini($('potema').value);
+  indeksas = 0; pirmuKartu = 0;
+  $('baras').style.width = '0%';
+  pieskiti();
+}
+
+function pieskiti(){
+  $('skaitlis').textContent = indeksas + '/10 atlikta';
+  $('baras').style.width = (indeksas/10*100) + '%';
+  if(indeksas === problemos.length){
+    $('busena').textContent = 'Rinkinys baigtas';
+    $('korta').innerHTML = `<div class="baigta">
+        <h2 tabindex="-1">🎉 Atlikta 10 iš 10 užduočių</h2>
+        <p>Iš pirmo karto teisingai atsakei į <b>${pirmuKartu} iš 10</b> užduočių.</p>
+        <button class="btn btn-p" id="kitasRinkinys" style="margin-top:12px">↻ Naujas rinkinys</button>
+      </div>`;
+    $('kitasRinkinys').addEventListener('click', pradeti);
+    $('korta').querySelector('h2').focus();
+    return;
+  }
+  const uzd = problemos[indeksas];
+  $('busena').textContent = 'Užduotis ' + (indeksas+1) + ' iš 10';
+  const zenklai = ['A','B','C','D'];
+  const tvarka = shuffle([0,1,2,3]);
+  $('korta').innerHTML =
+    `<span class="tipas">${uzd.label}</span>` +
+    `<h2 class="uzduotis" tabindex="-1">${uzd.heading}</h2>` +
+    (uzd.expr ? `<div class="reiskinys">${uzd.expr}</div>` : '') +
+    `<div class="variantai" id="variantai"></div>` +
+    `<p class="fb"></p>` +
+    `<div class="sprendimas" id="sprendimas"><b>Paaiškinimas.</b> ${uzd.explain}</div>` +
+    `<div class="veiksmai"><button class="btn btn-a" id="next" style="display:none">${indeksas === problemos.length-1 ? 'Žiūrėti rezultatą →' : 'Kitas uždavinys →'}</button></div>`;
+  const cont = $('variantai');
+  let atsakyta = false;
+  tvarka.forEach((origIdx, pos) => {
+    const b = document.createElement('button');
+    b.className = 'variantas';
+    b.innerHTML = `<span class="zenklas">${zenklai[pos]}</span><span>${uzd.options[origIdx]}</span>`;
+    b.addEventListener('click', () => {
+      if(atsakyta) return;
+      atsakyta = true;
+      const ok = origIdx === 0;
+      cont.querySelectorAll('.variantas').forEach(el => el.disabled = true);
+      b.classList.add(ok ? 'ok' : 'bad');
+      if(!ok){
+        const teisingasBtn = Array.from(cont.children).find((el,i)=> tvarka[i]===0);
+        if(teisingasBtn) teisingasBtn.classList.add('ok');
+      } else {
+        pirmuKartu++;
+      }
+      const fb = $('korta').querySelector('.fb');
+      fb.className = ok ? 'fb ok' : 'fb bad';
+      fb.textContent = ok ? '✓ Teisingai!' : '✗ Neteisingai. Teisingas atsakymas pažymėtas žaliai.';
+      $('sprendimas').style.display = 'block';
+      $('next').style.display = 'inline-block';
+      $('next').focus();
+    });
+    cont.appendChild(b);
+  });
+  $('next').addEventListener('click', ()=>{ indeksas++; pieskiti(); });
+  $('korta').querySelector('h2').focus();
+}
+
+$('potema').addEventListener('change', pradeti);
+$('naujas').addEventListener('click', pradeti);
+
+pradeti();
+</script>
+</body>
+</html>
