@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stotelė 11 — Kalėdinis lobio ieškojimas</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body { font-family:'Inter',sans-serif; background:radial-gradient(circle at top,#163a5f 0%,#0b1d33 55%,#06101e 100%); color:#f8fafc; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; }
+h1,h2,h3,.fd { font-family:'Fredoka',sans-serif; }
+.panel { background:rgba(15,35,62,.82); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.14); box-shadow:0 12px 32px rgba(0,0,0,.35); border-radius:28px; padding:32px 28px; max-width:520px; width:100%; text-align:center; }
+.badge { display:inline-flex; align-items:center; gap:8px; padding:6px 16px; border-radius:999px; background:rgba(251,191,36,.15); border:1px solid rgba(251,191,36,.3); color:#fbbf24; font-weight:600; font-size:.85rem; margin-bottom:14px; }
+.icon { font-size:2.8rem; margin-bottom:6px; }
+h1 { font-size:1.6rem; color:#fbbf24; margin:0 0 4px; }
+.vieta { color:#94a3b8; font-size:.85rem; margin-bottom:18px; }
+.prompt { background:rgba(15,23,42,.5); border:1px solid rgba(100,116,139,.4); border-radius:18px; padding:20px; font-size:1.1rem; line-height:1.5; margin-bottom:20px; }
+input[type=text] { width:100%; box-sizing:border-box; padding:12px 16px; border-radius:14px; border:2px solid #475569; background:#0f172a; color:#fff; font-size:1.05rem; margin-bottom:14px; text-align:center; }
+input[type=text]:focus { outline:none; border-color:#fbbf24; }
+button { font-family:'Fredoka',sans-serif; font-weight:700; font-size:1.05rem; padding:12px 22px; border-radius:14px; border:none; cursor:pointer; background:linear-gradient(135deg,#f59e0b,#d97706); color:#1e293b; box-shadow:0 4px 0 #92400e; width:100%; }
+button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
+.wrong { color:#fb7185; font-size:.9rem; margin-top:8px; min-height:1.2em; }
+.result { display:none; margin-top:18px; background:rgba(16,185,129,.15); border:2px solid rgba(16,185,129,.5); border-radius:18px; padding:20px; }
+.result.show { display:block; }
+.letter { font-size:3rem; font-weight:700; color:#34d399; font-family:'Fredoka',sans-serif; }
+.hint { margin-top:10px; color:#d1fae5; font-size:.95rem; }
+.progress { color:#64748b; font-size:.8rem; margin-top:18px; }
+</style>
+</head>
+<body>
+<div class="panel">
+<div class="badge">🗺️ Stotelė 11 / 13</div>
+<div class="icon">🎵</div>
+<h1>Dainos užduotis</h1>
+<div class="vieta">📍 Klasės stendas</div>
+<div class="prompt">Sudainuokite ar sušvilpkite pirmą eilutę dainos apie varpelius, skambančius rogėse. Kai mokytoja atpažins dainą, gaukite kitą užuominą.</div>
+
+<button id="teacherBtn" type="button">✅ Mokytoja, patvirtink užduotį</button>
+<div id="result" class="result">
+  <div class="letter">Ė</div>
+  <div class="hint">Paskutinė stotelė ten, kur stovi mokytojos stalas.</div>
+</div>
+<script>
+document.getElementById('teacherBtn').addEventListener('click', function(){
+  document.getElementById('teacherBtn').style.display = 'none';
+  document.getElementById('result').classList.add('show');
+});
+</script>
+
+<div class="progress">Kalėdinis lobio ieškojimas — AAVP</div>
+</div>
+</body>
+</html>
