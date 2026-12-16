@@ -50,6 +50,7 @@ button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
 .cell input { width:100%; aspect-ratio:1; max-width:48px; text-align:center; font-family:'Fredoka',sans-serif; font-weight:700; font-size:1.2rem; text-transform:uppercase; background:#0f172a; border:2px solid #475569; border-radius:10px; color:#fff; padding:0; }
 .cell input:focus { outline:none; border-color:#fbbf24; }
 .cell input.filled { border-color:#34d399; background:rgba(16,185,129,.15); color:#34d399; }
+.cell input[readonly] { cursor:default; }
 .preview { background:rgba(15,23,42,.5); border:1px solid rgba(100,116,139,.4); border-radius:18px; padding:16px; margin-bottom:10px; }
 .preview-label { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:#64748b; margin-bottom:6px; }
 .preview-word { font-family:'Fredoka',sans-serif; font-weight:700; font-size:1.3rem; color:#e2e8f0; min-height:1.6em; word-break:break-all; }
@@ -254,15 +255,10 @@ function renderGrid(){
       input.type = 'text';
       input.inputMode = 'numeric';
       input.maxLength = 1;
+      input.readOnly = true;
+      input.tabIndex = -1;
       input.value = digits[idx] || '';
       if (input.value) input.classList.add('filled');
-      input.addEventListener('input', function(){
-        input.value = input.value.replace(/[^0-9]/g, '').slice(0, 1);
-        saveDigit(idx, input.value);
-        input.classList.toggle('filled', input.value.trim().length > 0);
-        updatePreview();
-        renderRoute();
-      });
       cell.appendChild(nr);
       cell.appendChild(input);
       grid.appendChild(cell);
