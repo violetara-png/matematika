@@ -6,9 +6,9 @@
 <title>Stotelė 3 — Kalėdinis lobio ieškojimas</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-body { font-family:'Inter',sans-serif; background:radial-gradient(circle at top,#163a5f 0%,#0b1d33 55%,#06101e 100%); color:#f8fafc; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; }
+body { font-family:'Inter',sans-serif; background:radial-gradient(circle at top,#163a5f 0%,#0b1d33 55%,#06101e 100%); color:#f8fafc; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; margin:0; }
 h1,h2,h3,.fd { font-family:'Fredoka',sans-serif; }
-.panel { background:rgba(15,35,62,.82); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.14); box-shadow:0 12px 32px rgba(0,0,0,.35); border-radius:28px; padding:32px 28px; max-width:520px; width:100%; text-align:center; }
+.panel { background:rgba(15,35,62,.82); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.14); box-shadow:0 12px 32px rgba(0,0,0,.35); border-radius:28px; padding:32px 28px; max-width:560px; width:100%; text-align:center; }
 .badge { display:inline-flex; align-items:center; gap:8px; padding:6px 16px; border-radius:999px; background:rgba(251,191,36,.15); border:1px solid rgba(251,191,36,.3); color:#fbbf24; font-weight:600; font-size:.85rem; margin-bottom:14px; }
 .icon { font-size:2.8rem; margin-bottom:6px; }
 h1 { font-size:1.6rem; color:#fbbf24; margin:0 0 4px; }
@@ -24,28 +24,66 @@ button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
 .letter { font-size:3rem; font-weight:700; color:#34d399; font-family:'Fredoka',sans-serif; }
 .hint { margin-top:10px; color:#d1fae5; font-size:.95rem; }
 .progress { color:#64748b; font-size:.8rem; margin-top:18px; }
+.backlink { display:block; margin-top:14px; color:#94a3b8; font-size:.85rem; text-decoration:none; border:1px solid #475569; border-radius:10px; padding:10px; }
+.backlink:active { background:rgba(255,255,255,.06); }
 </style>
 </head>
 <body>
 <div class="panel">
 <div class="badge">🗺️ Stotelė 3 / 13</div>
-<div class="icon">👏</div>
-<h1>Fizinė užduotis</h1>
-<div class="vieta">📍 Sieninis laikrodis</div>
-<div class="prompt">Suplokite rankomis tiek kartų, kiek mėnesių trunka žiema, tada garsiai pasakykite žodį <strong>SNIEGAS</strong> mokytojai, kad gautumėte kitą užuominą.</div>
+<div class="icon">🎄</div>
+<h1>Loginė mįslė</h1>
+<div class="vieta">📍 Prie aktų salės durų</div>
+<div class="prompt">Kalėdinėje eglutėje 5 šakos. Ant kiekvienos šakos kabo po 3 žaisliukus. Kiek žaisliukų iš viso?</div>
 
-<button id="teacherBtn" type="button">✅ Mokytoja, patvirtink užduotį</button>
+<input type="text" id="ans" placeholder="Įrašyk atsakymą..." autocomplete="off">
+<button id="checkBtn" type="button">Tikrinti</button>
+<div class="wrong" id="wrongMsg"></div>
 <div id="result" class="result">
-  <div class="letter">N</div>
-  <div class="hint">Eik ten, kur laikomos knygos.</div>
+  <div>Tavo raidė: <span class='letter'>N</span></div>
+  <div class="hint">✅ Teisingai! Pažymėk šią stotelę savo maršruto sąraše ir eik į kitą punktą.</div>
 </div>
 <script>
-document.getElementById('teacherBtn').addEventListener('click', function(){
-  document.getElementById('teacherBtn').style.display = 'none';
-  document.getElementById('result').classList.add('show');
+
+function normalizeLT(s){
+  return s.toLowerCase()
+    .replaceAll('ą','a').replaceAll('č','c').replaceAll('ę','e').replaceAll('ė','e')
+    .replaceAll('į','i').replaceAll('š','s').replaceAll('ų','u').replaceAll('ū','u')
+    .replaceAll('ž','z').replace(/[^a-z0-9]/g,'');
+}
+function loadLetters(){
+  try {
+    var raw = localStorage.getItem('kaledinis-lobis-raides');
+    var arr = raw ? JSON.parse(raw) : null;
+    if (!Array.isArray(arr) || arr.length !== 13) arr = new Array(13).fill('');
+    return arr;
+  } catch(e){ return new Array(13).fill(''); }
+}
+function saveLetter(idx, val){
+  var arr = loadLetters();
+  arr[idx] = val;
+  localStorage.setItem('kaledinis-lobis-raides', JSON.stringify(arr));
+}
+
+var ANSWERS = ['15'];
+document.getElementById('checkBtn').addEventListener('click', function(){
+  var val = normalizeLT(document.getElementById('ans').value);
+  if (ANSWERS.indexOf(val) !== -1) {
+    document.getElementById('checkBtn').style.display = 'none';
+    document.getElementById('ans').disabled = true;
+    document.getElementById('wrongMsg').textContent = '';
+    document.getElementById('result').classList.add('show');
+    saveLetter(2, 'N');
+  } else {
+    document.getElementById('wrongMsg').textContent = 'Dar ne visai taip, bandyk dar kartą!';
+  }
+});
+document.getElementById('ans').addEventListener('keydown', function(e){
+  if (e.key === 'Enter') document.getElementById('checkBtn').click();
 });
 </script>
 
+<a class="backlink" href="index.html">⬅ Grįžti į savo maršrutą</a>
 <div class="progress">Kalėdinis lobio ieškojimas — AAVP</div>
 </div>
 </body>

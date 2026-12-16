@@ -6,17 +6,43 @@
 <title>Kalėdinis lobio ieškojimas — Pradžia</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+
 body { font-family:'Inter',sans-serif; background:radial-gradient(circle at top,#163a5f 0%,#0b1d33 55%,#06101e 100%); color:#f8fafc; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; margin:0; }
 h1,h2,h3,.fd { font-family:'Fredoka',sans-serif; }
-.panel { background:rgba(15,35,62,.82); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.14); box-shadow:0 12px 32px rgba(0,0,0,.35); border-radius:28px; padding:32px 24px; max-width:560px; width:100%; text-align:center; }
+.panel { background:rgba(15,35,62,.82); backdrop-filter:blur(12px); border:1px solid rgba(255,255,255,.14); box-shadow:0 12px 32px rgba(0,0,0,.35); border-radius:28px; padding:32px 28px; max-width:560px; width:100%; text-align:center; }
 .badge { display:inline-flex; align-items:center; gap:8px; padding:6px 16px; border-radius:999px; background:rgba(251,191,36,.15); border:1px solid rgba(251,191,36,.3); color:#fbbf24; font-weight:600; font-size:.85rem; margin-bottom:14px; }
-.icon { font-size:3rem; margin-bottom:6px; }
-h1 { font-size:1.8rem; color:#fbbf24; margin:0 0 10px; }
-.intro { color:#cbd5e1; font-size:.95rem; line-height:1.5; margin-bottom:22px; }
-.rules { text-align:left; background:rgba(15,23,42,.5); border:1px solid rgba(100,116,139,.4); border-radius:18px; padding:18px 20px; margin-bottom:24px; }
+.icon { font-size:2.8rem; margin-bottom:6px; }
+h1 { font-size:1.6rem; color:#fbbf24; margin:0 0 4px; }
+.vieta { color:#94a3b8; font-size:.85rem; margin-bottom:18px; }
+.prompt { background:rgba(15,23,42,.5); border:1px solid rgba(100,116,139,.4); border-radius:18px; padding:20px; font-size:1.1rem; line-height:1.5; margin-bottom:20px; }
+input[type=text] { width:100%; box-sizing:border-box; padding:12px 16px; border-radius:14px; border:2px solid #475569; background:#0f172a; color:#fff; font-size:1.05rem; margin-bottom:14px; text-align:center; }
+input[type=text]:focus { outline:none; border-color:#fbbf24; }
+button { font-family:'Fredoka',sans-serif; font-weight:700; font-size:1.05rem; padding:12px 22px; border-radius:14px; border:none; cursor:pointer; background:linear-gradient(135deg,#f59e0b,#d97706); color:#1e293b; box-shadow:0 4px 0 #92400e; width:100%; }
+button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
+.wrong { color:#fb7185; font-size:.9rem; margin-top:8px; min-height:1.2em; }
+.result { display:none; margin-top:18px; background:rgba(16,185,129,.15); border:2px solid rgba(16,185,129,.5); border-radius:18px; padding:20px; }
+.result.show { display:block; }
+.letter { font-size:3rem; font-weight:700; color:#34d399; font-family:'Fredoka',sans-serif; }
+.hint { margin-top:10px; color:#d1fae5; font-size:.95rem; }
+.progress { color:#64748b; font-size:.8rem; margin-top:18px; }
+.backlink { display:block; margin-top:14px; color:#94a3b8; font-size:.85rem; text-decoration:none; border:1px solid #475569; border-radius:10px; padding:10px; }
+.backlink:active { background:rgba(255,255,255,.06); }
+
+.setup h2 { font-size:1rem; color:#e2e8f0; margin:18px 0 8px; text-align:left; }
+.setup select { width:100%; padding:12px; border-radius:12px; border:2px solid #475569; background:#0f172a; color:#fff; font-size:1rem; margin-bottom:8px; }
+.teamgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:8px; }
+.teamgrid button, .ngrid button { background:rgba(15,23,42,.6); border:2px solid #475569; box-shadow:none; color:#e2e8f0; font-size:1rem; padding:10px 0; }
+.teamgrid button.sel, .ngrid button.sel { border-color:#fbbf24; background:rgba(251,191,36,.18); color:#fbbf24; }
+.ngrid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:8px; }
+.rules { text-align:left; background:rgba(15,23,42,.5); border:1px solid rgba(100,116,139,.4); border-radius:18px; padding:18px 20px; margin-bottom:20px; }
 .rules li { margin-bottom:10px; line-height:1.45; font-size:.95rem; }
 .rules li:last-child { margin-bottom:0; }
-h2 { font-size:1.1rem; color:#fbbf24; margin:0 0 14px; }
+.route { text-align:left; background:rgba(15,23,42,.5); border:1px solid rgba(100,116,139,.4); border-radius:18px; padding:16px 20px; margin-bottom:20px; list-style:none; counter-reset:step; }
+.route li { counter-increment:step; padding:8px 0; border-bottom:1px dashed rgba(100,116,139,.3); font-size:.95rem; display:flex; align-items:center; gap:10px; }
+.route li:last-child { border-bottom:none; }
+.route li .num { font-family:'Fredoka',sans-serif; font-weight:700; color:#fbbf24; min-width:22px; }
+.route li.done { opacity:.55; text-decoration:line-through; }
+.route li .ic { font-size:1.2rem; }
 .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:18px; }
 @media (min-width:420px) { .grid { grid-template-columns:repeat(7,1fr); } }
 .cell { display:flex; flex-direction:column; align-items:center; gap:4px; }
@@ -31,7 +57,7 @@ h2 { font-size:1.1rem; color:#fbbf24; margin:0 0 14px; }
 .win.show { display:block; }
 .win .emoji { font-size:2.2rem; margin-bottom:6px; }
 .footer { color:#64748b; font-size:.8rem; margin-top:18px; }
-.reset-btn { margin-top:14px; background:none; border:1px solid #475569; color:#94a3b8; font-size:.8rem; padding:8px 16px; border-radius:10px; cursor:pointer; font-family:'Inter',sans-serif; }
+.reset-btn, .link-btn { margin-top:10px; background:none; border:1px solid #475569; color:#94a3b8; font-size:.8rem; padding:8px 16px; border-radius:10px; cursor:pointer; font-family:'Inter',sans-serif; box-shadow:none; width:auto; display:inline-block; }
 </style>
 </head>
 <body>
@@ -39,95 +65,233 @@ h2 { font-size:1.1rem; color:#fbbf24; margin:0 0 14px; }
   <div class="badge">🎄 7a klasės šventinis žaidimas</div>
   <div class="icon">🗺️🎁</div>
   <h1>Kalėdinis lobio ieškojimas</h1>
-  <div class="intro">Klasėje (ar namuose) paslėpta <strong>13 QR kodų</strong>. Kiekvienas veda į vieną mįslę, uždavinį ar užduotį. Surink visas raides ir atrask lobį!</div>
+  <div class="intro">Visoje mokyklos pastate (ne tik klasėje!) paslėpta <strong>13 QR kodų</strong>. Kiekvienas veda į mįslę ar uždavinį. Žaidžiama <strong>komandomis</strong> — kiekviena komanda turi savo maršrutą, kad visi nesusigrūstų prie tų pačių kodų.</div>
 
-  <ul class="rules">
-    <li>🔍 Surask paslėptą QR kodą ir nuskenuok jį telefonu.</li>
-    <li>🧩 Išspręsk užduotį puslapyje — atsakymą įrašyk ir paspausk „Tikrinti“.</li>
-    <li>🔤 Už teisingą atsakymą gausi vieną raidę ir užuominą, kur ieškoti kitos stotelės.</li>
-    <li>✍️ Įrašyk raidę į atitinkamą langelį žemiau, kad nepamirštum.</li>
-    <li>🎁 Surinkęs visas 13 raidžių, sudėliok linkėjimą (du žodžius) ir pasakyk mokytojai, kad atidarytumėte lobio dėžutę!</li>
-  </ul>
-
-  <h2>Tavo raidžių kortelė</h2>
-  <div class="grid" id="grid"></div>
-
-  <div class="preview">
-    <div class="preview-label">Surinktos raidės</div>
-    <div class="preview-word" id="previewWord">— — — — — — — — — — — — —</div>
+  <div class="setup" id="setup">
+    <h2>1. Kiek iš viso komandų šiandien žaidžia?</h2>
+    <div class="ngrid" id="nGrid"></div>
+    <h2>2. Kuri tai komanda?</h2>
+    <div class="teamgrid" id="teamGrid"></div>
+    <button id="startBtn" type="button" disabled>Pradėti žaidimą ➜</button>
   </div>
 
-  <div class="win" id="winBox">
-    <div class="emoji">🎉🎁✨</div>
-    <div>Visos raidės surinktos! Eik pas mokytoją ir pasakyk surinktą linkėjimą, kad atrakintumėte lobio dėžutę.</div>
+  <div id="game" style="display:none">
+    <div class="badge" id="teamBadge"></div>
+
+    <ul class="rules">
+      <li>🔍 Eikite savo maršruto tvarka (žemiau) — surask paslėptą QR kodą ir nuskenuok jį telefonu.</li>
+      <li>🧩 Išspręsk užduotį puslapyje, įrašyk atsakymą ir paspausk „Tikrinti“.</li>
+      <li>🔤 Už teisingą atsakymą gausi raidę — ji automatiškai įsirašys į kortelę žemiau.</li>
+      <li>➡️ Paspausk „Grįžti į savo maršrutą“ ir eik į kitą punktą savo sąraše.</li>
+      <li>🎁 Surinkę visas 13 raidžių, grįžkite į savo klasę (7a) ir pasakykite mokytojai surinktą linkėjimą, kad atrakintumėte lobio dėžutę!</li>
+    </ul>
+
+    <h2 class="fd" style="color:#fbbf24;font-size:1.1rem;text-align:left;margin:0 0 10px;">Tavo maršrutas (žingsnis po žingsnio)</h2>
+    <ol class="route" id="routeList"></ol>
+
+    <h2 class="fd" style="color:#fbbf24;font-size:1.1rem;text-align:left;margin:0 0 10px;">Tavo raidžių kortelė</h2>
+    <div class="grid" id="grid"></div>
+
+    <div class="preview">
+      <div class="preview-label">Surinktos raidės</div>
+      <div class="preview-word" id="previewWord">— — — — — — — — — — — — —</div>
+    </div>
+
+    <div class="win" id="winBox">
+      <div class="emoji">🎉🎁✨</div>
+      <div>Visos raidės surinktos! Eik pas mokytoją ir pasakyk surinktą linkėjimą, kad atrakintumėte lobio dėžutę.</div>
+    </div>
+
+    <button class="link-btn" id="changeTeamBtn" type="button">Keisti komandą / komandų skaičių</button>
+    <button class="link-btn" id="resetBtn" type="button">Išvalyti raidžių kortelę</button>
   </div>
 
-  <button class="reset-btn" id="resetBtn" type="button">Išvalyti kortelę iš naujo</button>
   <div class="footer">Kalėdinis lobio ieškojimas — AAVP</div>
 </div>
 
 <script>
-var TOTAL = 13;
-var STORAGE_KEY = 'kaledinis-lobis-raides';
 
+function normalizeLT(s){
+  return s.toLowerCase()
+    .replaceAll('ą','a').replaceAll('č','c').replaceAll('ę','e').replaceAll('ė','e')
+    .replaceAll('į','i').replaceAll('š','s').replaceAll('ų','u').replaceAll('ū','u')
+    .replaceAll('ž','z').replace(/[^a-z0-9]/g,'');
+}
 function loadLetters(){
   try {
-    var raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return new Array(TOTAL).fill('');
-    var arr = JSON.parse(raw);
-    if (!Array.isArray(arr) || arr.length !== TOTAL) return new Array(TOTAL).fill('');
+    var raw = localStorage.getItem('kaledinis-lobis-raides');
+    var arr = raw ? JSON.parse(raw) : null;
+    if (!Array.isArray(arr) || arr.length !== 13) arr = new Array(13).fill('');
     return arr;
-  } catch (e) { return new Array(TOTAL).fill(''); }
+  } catch(e){ return new Array(13).fill(''); }
+}
+function saveLetter(idx, val){
+  var arr = loadLetters();
+  arr[idx] = val;
+  localStorage.setItem('kaledinis-lobis-raides', JSON.stringify(arr));
 }
 
-function saveLetters(arr){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
-}
+var LOCATIONS = [
+  {nr:1, letter:'L', vieta:'Prie pagrindinio (lauko) mokyklos įėjimo', icon:'🚪'},
+  {nr:2, letter:'I', vieta:'Mokyklos fojė, prie eglutės', icon:'🦌'},
+  {nr:3, letter:'N', vieta:'Prie aktų salės durų', icon:'🎄'},
+  {nr:4, letter:'K', vieta:'Prie bibliotekos / skaityklos durų', icon:'🔤'},
+  {nr:5, letter:'S', vieta:'Prie valgyklos', icon:'📅'},
+  {nr:6, letter:'M', vieta:'Prie I aukšto koridoriaus veidrodžio', icon:'🪞'},
+  {nr:7, letter:'Ų', vieta:'Prie muzikos kabineto (ten kabo girlianda)', icon:'💡'},
+  {nr:8, letter:'K', vieta:'Prie dailės kabineto', icon:'❄️'},
+  {nr:9, letter:'A', vieta:'Prie informatikos kabineto', icon:'🔢'},
+  {nr:10, letter:'L', vieta:'Prie anglų kalbos kabineto', icon:'🗓️'},
+  {nr:11, letter:'Ė', vieta:'Prie sporto salės (kūno kultūros kabineto)', icon:'🔔'},
+  {nr:12, letter:'D', vieta:'Prie II aukšto laiptinės / didžiojo laikrodžio', icon:'🕐'},
+  {nr:13, letter:'Ų', vieta:'Grįžk atgal į savo klasę (7a)', icon:'🎁'}
+];
+var TOTAL = 13;
+var MAX_TEAMS = 8;
 
-var letters = loadLetters();
-var grid = document.getElementById('grid');
+var nGrid = document.getElementById('nGrid');
+var teamGrid = document.getElementById('teamGrid');
+var startBtn = document.getElementById('startBtn');
+var selN = null, selTeam = null;
 
-for (var i = 0; i < TOTAL; i++) {
-  (function(idx){
-    var cell = document.createElement('div');
-    cell.className = 'cell';
-    var nr = document.createElement('div');
-    nr.className = 'nr';
-    nr.textContent = idx + 1;
-    var input = document.createElement('input');
-    input.type = 'text';
-    input.maxLength = 2;
-    input.value = letters[idx] || '';
-    if (input.value) input.classList.add('filled');
-    input.addEventListener('input', function(){
-      input.value = input.value.toUpperCase();
-      letters[idx] = input.value;
-      input.classList.toggle('filled', input.value.trim().length > 0);
-      saveLetters(letters);
-      updatePreview();
+for (var n = 2; n <= MAX_TEAMS; n++) {
+  (function(n){
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = n;
+    b.addEventListener('click', function(){
+      selN = n;
+      Array.prototype.forEach.call(nGrid.children, function(c){ c.classList.remove('sel'); });
+      b.classList.add('sel');
+      renderTeamGrid(n);
+      checkReady();
     });
-    cell.appendChild(nr);
-    cell.appendChild(input);
-    grid.appendChild(cell);
-  })(i);
+    nGrid.appendChild(b);
+  })(n);
+}
+
+function renderTeamGrid(n){
+  teamGrid.innerHTML = '';
+  selTeam = null;
+  var letters = 'ABCDEFGH';
+  for (var i = 0; i < n; i++) {
+    (function(i){
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = letters[i];
+      b.addEventListener('click', function(){
+        selTeam = i;
+        Array.prototype.forEach.call(teamGrid.children, function(c){ c.classList.remove('sel'); });
+        b.classList.add('sel');
+        checkReady();
+      });
+      teamGrid.appendChild(b);
+    })(i);
+  }
+}
+
+function checkReady(){
+  startBtn.disabled = !(selN !== null && selTeam !== null);
+}
+
+startBtn.addEventListener('click', function(){
+  localStorage.setItem('kaledinis-lobis-nteams', String(selN));
+  localStorage.setItem('kaledinis-lobis-team', String(selTeam));
+  showGame();
+});
+
+document.getElementById('changeTeamBtn').addEventListener('click', function(){
+  localStorage.removeItem('kaledinis-lobis-nteams');
+  localStorage.removeItem('kaledinis-lobis-team');
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('setup').style.display = 'block';
+});
+
+document.getElementById('resetBtn').addEventListener('click', function(){
+  localStorage.setItem('kaledinis-lobis-raides', JSON.stringify(new Array(TOTAL).fill('')));
+  renderGrid();
+});
+
+function computeRoute(n, team){
+  // 12 stoteliu (1..12) rotuojamos pagal komanda, 13-ta visada paskutine (grizti i klase)
+  var offset = Math.round(team * 12 / n);
+  var order = [];
+  for (var i = 0; i < 12; i++) {
+    order.push(((offset + i) % 12) + 1);
+  }
+  order.push(13);
+  return order;
+}
+
+function renderRoute(){
+  var n = parseInt(localStorage.getItem('kaledinis-lobis-nteams'), 10);
+  var team = parseInt(localStorage.getItem('kaledinis-lobis-team'), 10);
+  var letters = loadLetters();
+  var order = computeRoute(n, team);
+  var routeList = document.getElementById('routeList');
+  routeList.innerHTML = '';
+  order.forEach(function(nr, i){
+    var loc = LOCATIONS[nr - 1];
+    var li = document.createElement('li');
+    var done = letters[nr - 1] && letters[nr - 1].trim().length > 0;
+    if (done) li.classList.add('done');
+    li.innerHTML = '<span class="num">' + (i + 1) + '.</span><span class="ic">' + loc.icon + '</span><span>' + loc.vieta + (done ? ' ✓' : '') + '</span>';
+    routeList.appendChild(li);
+  });
+  document.getElementById('teamBadge').textContent = 'Komanda ' + 'ABCDEFGH'[team] + ' • iš viso ' + n + ' komandų';
+}
+
+var grid = document.getElementById('grid');
+function renderGrid(){
+  var letters = loadLetters();
+  grid.innerHTML = '';
+  for (var i = 0; i < TOTAL; i++) {
+    (function(idx){
+      var cell = document.createElement('div');
+      cell.className = 'cell';
+      var nr = document.createElement('div');
+      nr.className = 'nr';
+      nr.textContent = idx + 1;
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = 2;
+      input.value = letters[idx] || '';
+      if (input.value) input.classList.add('filled');
+      input.addEventListener('input', function(){
+        input.value = input.value.toUpperCase();
+        saveLetter(idx, input.value);
+        input.classList.toggle('filled', input.value.trim().length > 0);
+        updatePreview();
+        renderRoute();
+      });
+      cell.appendChild(nr);
+      cell.appendChild(input);
+      grid.appendChild(cell);
+    })(i);
+  }
+  updatePreview();
 }
 
 function updatePreview(){
+  var letters = loadLetters();
   var filled = letters.map(function(l){ return l && l.trim() ? l.trim() : '—'; });
   document.getElementById('previewWord').textContent = filled.join(' ');
   var allFilled = letters.every(function(l){ return l && l.trim().length > 0; });
   document.getElementById('winBox').classList.toggle('show', allFilled);
 }
 
-document.getElementById('resetBtn').addEventListener('click', function(){
-  letters = new Array(TOTAL).fill('');
-  saveLetters(letters);
-  var inputs = grid.querySelectorAll('input');
-  inputs.forEach(function(inp){ inp.value = ''; inp.classList.remove('filled'); });
-  updatePreview();
-});
+function showGame(){
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  renderRoute();
+  renderGrid();
+}
 
-updatePreview();
+(function init(){
+  var n = localStorage.getItem('kaledinis-lobis-nteams');
+  var team = localStorage.getItem('kaledinis-lobis-team');
+  if (n !== null && team !== null) {
+    showGame();
+  }
+})();
 </script>
 </body>
 </html>
