@@ -22,7 +22,7 @@ button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
 .wrong { color:#fb7185; font-size:.9rem; margin-top:8px; min-height:1.2em; }
 .result { display:none; margin-top:18px; background:rgba(16,185,129,.15); border:2px solid rgba(16,185,129,.5); border-radius:18px; padding:20px; }
 .result.show { display:block; }
-.letter { font-size:3rem; font-weight:700; color:#34d399; font-family:'Fredoka',sans-serif; }
+.codeval { font-size:3rem; font-weight:700; color:#34d399; font-family:'Fredoka',sans-serif; }
 .hint { margin-top:10px; color:#d1fae5; font-size:.95rem; }
 .progress { color:#64748b; font-size:.8rem; margin-top:18px; }
 .backlink { display:block; margin-top:14px; color:#94a3b8; font-size:.85rem; text-decoration:none; border:1px solid #475569; border-radius:10px; padding:10px; }
@@ -81,29 +81,29 @@ button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
     <ul class="rules">
       <li>🔍 Eikite savo maršruto tvarka (žemiau) — surask paslėptą QR kodą ir nuskenuok jį telefonu.</li>
       <li>🧩 Išspręsk užduotį puslapyje, įrašyk atsakymą ir paspausk „Tikrinti“.</li>
-      <li>🔤 Už teisingą atsakymą gausi raidę — ji automatiškai įsirašys į kortelę žemiau.</li>
+      <li>🔢 Už teisingą atsakymą gausi kodo skaičių, jis automatiškai įsirašys į kortelę žemiau.</li>
       <li>➡️ Paspausk „Grįžti į savo maršrutą“ ir eik į kitą punktą savo sąraše.</li>
-      <li>🎁 Surinkę visas 13 raidžių, grįžkite į savo klasę (7a) ir pasakykite mokytojai surinktą linkėjimą, kad atrakintumėte lobio dėžutę!</li>
+      <li>✨ Surinkę visus 13 kodo skaičių, kortelė pati atskleis stebuklingą sakinį — su juo grįžkite į savo klasę (7a) atsiimti lobio dėžutės!</li>
     </ul>
 
     <h2 class="fd" style="color:#fbbf24;font-size:1.1rem;text-align:left;margin:0 0 10px;">Tavo maršrutas (žingsnis po žingsnio)</h2>
     <ol class="route" id="routeList"></ol>
 
-    <h2 class="fd" style="color:#fbbf24;font-size:1.1rem;text-align:left;margin:0 0 10px;">Tavo raidžių kortelė</h2>
+    <h2 class="fd" style="color:#fbbf24;font-size:1.1rem;text-align:left;margin:0 0 10px;">Tavo kodo kortelė</h2>
     <div class="grid" id="grid"></div>
 
     <div class="preview">
-      <div class="preview-label">Surinktos raidės</div>
+      <div class="preview-label">Surinkti skaičiai</div>
       <div class="preview-word" id="previewWord">— — — — — — — — — — — — —</div>
     </div>
 
     <div class="win" id="winBox">
       <div class="emoji">🎉🎁✨</div>
-      <div>Visos raidės surinktos! Eik pas mokytoją ir pasakyk surinktą linkėjimą, kad atrakintumėte lobio dėžutę.</div>
+      <div>Visi kodo skaičiai surinkti! Stebuklingas sakinys atsirakintas: <strong>LINKSMŲ KALĖDŲ</strong>. Eik pas mokytoją atsiimti lobio dėžutės!</div>
     </div>
 
     <button class="link-btn" id="changeTeamBtn" type="button">Keisti komandą / komandų skaičių</button>
-    <button class="link-btn" id="resetBtn" type="button">Išvalyti raidžių kortelę</button>
+    <button class="link-btn" id="resetBtn" type="button">Išvalyti kodo kortelę</button>
   </div>
 
   <div class="footer">Kalėdinis lobio ieškojimas — AAVP</div>
@@ -117,34 +117,34 @@ function normalizeLT(s){
     .replaceAll('į','i').replaceAll('š','s').replaceAll('ų','u').replaceAll('ū','u')
     .replaceAll('ž','z').replace(/[^a-z0-9]/g,'');
 }
-function loadLetters(){
+function loadDigits(){
   try {
-    var raw = localStorage.getItem('kaledinis-lobis-raides');
+    var raw = localStorage.getItem('kaledinis-lobis-kodas');
     var arr = raw ? JSON.parse(raw) : null;
     if (!Array.isArray(arr) || arr.length !== 13) arr = new Array(13).fill('');
     return arr;
   } catch(e){ return new Array(13).fill(''); }
 }
-function saveLetter(idx, val){
-  var arr = loadLetters();
+function saveDigit(idx, val){
+  var arr = loadDigits();
   arr[idx] = val;
-  localStorage.setItem('kaledinis-lobis-raides', JSON.stringify(arr));
+  localStorage.setItem('kaledinis-lobis-kodas', JSON.stringify(arr));
 }
 
 var LOCATIONS = [
-  {nr:1, letter:'L', vieta:'Prie pagrindinio (lauko) mokyklos įėjimo', icon:'🚪'},
-  {nr:2, letter:'I', vieta:'Mokyklos fojė, prie eglutės', icon:'🦌'},
-  {nr:3, letter:'N', vieta:'Prie aktų salės durų', icon:'🎄'},
-  {nr:4, letter:'K', vieta:'Prie bibliotekos / skaityklos durų', icon:'🔤'},
-  {nr:5, letter:'S', vieta:'Prie valgyklos', icon:'📅'},
-  {nr:6, letter:'M', vieta:'Prie Antano Vienuolio bareljefo', icon:'🪞'},
-  {nr:7, letter:'Ų', vieta:'Prie muzikos kabineto', icon:'💡'},
-  {nr:8, letter:'K', vieta:'Prie dailės kabineto', icon:'❄️'},
-  {nr:9, letter:'A', vieta:'Prie informatikos kabineto', icon:'🔢'},
-  {nr:10, letter:'L', vieta:'Prie anglų kalbos kabineto', icon:'🗓️'},
-  {nr:11, letter:'Ė', vieta:'Prie sporto salės (kūno kultūros kabineto)', icon:'🔔'},
-  {nr:12, letter:'D', vieta:'Prie II aukšto laiptinės', icon:'🕐'},
-  {nr:13, letter:'Ų', vieta:'Grįžk atgal į savo klasę (7a)', icon:'🎁'}
+  {nr:1, vieta:'Prie pagrindinio (lauko) mokyklos įėjimo', icon:'🚪'},
+  {nr:2, vieta:'Mokyklos fojė, prie eglutės', icon:'🦌'},
+  {nr:3, vieta:'Prie aktų salės durų', icon:'🎄'},
+  {nr:4, vieta:'Prie bibliotekos / skaityklos durų', icon:'🔤'},
+  {nr:5, vieta:'Prie valgyklos', icon:'📅'},
+  {nr:6, vieta:'Prie Antano Vienuolio bareljefo', icon:'🪞'},
+  {nr:7, vieta:'Prie muzikos kabineto', icon:'💡'},
+  {nr:8, vieta:'Prie dailės kabineto', icon:'❄️'},
+  {nr:9, vieta:'Prie informatikos kabineto', icon:'🔢'},
+  {nr:10, vieta:'Prie anglų kalbos kabineto', icon:'🗓️'},
+  {nr:11, vieta:'Prie sporto salės (kūno kultūros kabineto)', icon:'🔔'},
+  {nr:12, vieta:'Prie II aukšto laiptinės', icon:'🕐'},
+  {nr:13, vieta:'Grįžk atgal į savo klasę (7a)', icon:'🎁'}
 ];
 var TOTAL = 13;
 var MAX_TEAMS = 8;
@@ -206,7 +206,7 @@ document.getElementById('changeTeamBtn').addEventListener('click', function(){
 });
 
 document.getElementById('resetBtn').addEventListener('click', function(){
-  localStorage.setItem('kaledinis-lobis-raides', JSON.stringify(new Array(TOTAL).fill('')));
+  localStorage.setItem('kaledinis-lobis-kodas', JSON.stringify(new Array(TOTAL).fill('')));
   renderGrid();
 });
 
@@ -224,14 +224,14 @@ function computeRoute(n, team){
 function renderRoute(){
   var n = parseInt(localStorage.getItem('kaledinis-lobis-nteams'), 10);
   var team = parseInt(localStorage.getItem('kaledinis-lobis-team'), 10);
-  var letters = loadLetters();
+  var digits = loadDigits();
   var order = computeRoute(n, team);
   var routeList = document.getElementById('routeList');
   routeList.innerHTML = '';
   order.forEach(function(nr, i){
     var loc = LOCATIONS[nr - 1];
     var li = document.createElement('li');
-    var done = letters[nr - 1] && letters[nr - 1].trim().length > 0;
+    var done = digits[nr - 1] && digits[nr - 1].trim().length > 0;
     if (done) li.classList.add('done');
     li.innerHTML = '<span class="num">' + (i + 1) + '.</span><span class="ic">' + loc.icon + '</span><span>' + loc.vieta + (done ? ' ✓' : '') + '</span>';
     routeList.appendChild(li);
@@ -241,7 +241,7 @@ function renderRoute(){
 
 var grid = document.getElementById('grid');
 function renderGrid(){
-  var letters = loadLetters();
+  var digits = loadDigits();
   grid.innerHTML = '';
   for (var i = 0; i < TOTAL; i++) {
     (function(idx){
@@ -252,12 +252,13 @@ function renderGrid(){
       nr.textContent = idx + 1;
       var input = document.createElement('input');
       input.type = 'text';
-      input.maxLength = 2;
-      input.value = letters[idx] || '';
+      input.inputMode = 'numeric';
+      input.maxLength = 1;
+      input.value = digits[idx] || '';
       if (input.value) input.classList.add('filled');
       input.addEventListener('input', function(){
-        input.value = input.value.toUpperCase();
-        saveLetter(idx, input.value);
+        input.value = input.value.replace(/[^0-9]/g, '').slice(0, 1);
+        saveDigit(idx, input.value);
         input.classList.toggle('filled', input.value.trim().length > 0);
         updatePreview();
         renderRoute();
@@ -271,10 +272,10 @@ function renderGrid(){
 }
 
 function updatePreview(){
-  var letters = loadLetters();
-  var filled = letters.map(function(l){ return l && l.trim() ? l.trim() : '—'; });
+  var digits = loadDigits();
+  var filled = digits.map(function(d){ return d && d.trim() ? d.trim() : '—'; });
   document.getElementById('previewWord').textContent = filled.join(' ');
-  var allFilled = letters.every(function(l){ return l && l.trim().length > 0; });
+  var allFilled = digits.every(function(d){ return d && d.trim().length > 0; });
   document.getElementById('winBox').classList.toggle('show', allFilled);
 }
 

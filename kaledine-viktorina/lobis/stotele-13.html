@@ -21,7 +21,7 @@ button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
 .wrong { color:#fb7185; font-size:.9rem; margin-top:8px; min-height:1.2em; }
 .result { display:none; margin-top:18px; background:rgba(16,185,129,.15); border:2px solid rgba(16,185,129,.5); border-radius:18px; padding:20px; }
 .result.show { display:block; }
-.letter { font-size:3rem; font-weight:700; color:#34d399; font-family:'Fredoka',sans-serif; }
+.codeval { font-size:3rem; font-weight:700; color:#34d399; font-family:'Fredoka',sans-serif; }
 .hint { margin-top:10px; color:#d1fae5; font-size:.95rem; }
 .progress { color:#64748b; font-size:.8rem; margin-top:18px; }
 .backlink { display:block; margin-top:14px; color:#94a3b8; font-size:.85rem; text-decoration:none; border:1px solid #475569; border-radius:10px; padding:10px; }
@@ -40,8 +40,8 @@ button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
 <button id="checkBtn" type="button">Tikrinti</button>
 <div class="wrong" id="wrongMsg"></div>
 <div id="result" class="result">
-  <div>Tavo raidė: <span class='letter'>Ų</span></div>
-  <div class="hint">✅ Teisingai! Pažymėk šią stotelę savo maršruto sąraše ir eik į kitą punktą.</div>
+  <div>Tavo kodo skaičius: <span class='codeval'>7</span></div>
+  <div class="hint">✅ Teisingai! Įrašyk šį skaičių į savo kodo kortelę ir eik į kitą punktą savo maršrute.</div>
 </div>
 <script>
 
@@ -51,18 +51,18 @@ function normalizeLT(s){
     .replaceAll('į','i').replaceAll('š','s').replaceAll('ų','u').replaceAll('ū','u')
     .replaceAll('ž','z').replace(/[^a-z0-9]/g,'');
 }
-function loadLetters(){
+function loadDigits(){
   try {
-    var raw = localStorage.getItem('kaledinis-lobis-raides');
+    var raw = localStorage.getItem('kaledinis-lobis-kodas');
     var arr = raw ? JSON.parse(raw) : null;
     if (!Array.isArray(arr) || arr.length !== 13) arr = new Array(13).fill('');
     return arr;
   } catch(e){ return new Array(13).fill(''); }
 }
-function saveLetter(idx, val){
-  var arr = loadLetters();
+function saveDigit(idx, val){
+  var arr = loadDigits();
   arr[idx] = val;
-  localStorage.setItem('kaledinis-lobis-raides', JSON.stringify(arr));
+  localStorage.setItem('kaledinis-lobis-kodas', JSON.stringify(arr));
 }
 
 var ANSWERS = ['kaledusenelis','senelis'];
@@ -73,7 +73,7 @@ document.getElementById('checkBtn').addEventListener('click', function(){
     document.getElementById('ans').disabled = true;
     document.getElementById('wrongMsg').textContent = '';
     document.getElementById('result').classList.add('show');
-    saveLetter(12, 'Ų');
+    saveDigit(12, '7');
   } else {
     document.getElementById('wrongMsg').textContent = 'Dar ne visai taip, bandyk dar kartą!';
   }
