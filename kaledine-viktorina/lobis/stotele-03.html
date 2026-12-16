@@ -32,9 +32,9 @@ button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
 <div class="panel">
 <div class="badge">🗺️ Stotelė 3 / 13</div>
 <div class="icon">🎄</div>
-<h1>Loginė mįslė</h1>
+<h1>Laipsnių uždavinys</h1>
 <div class="vieta">📍 Prie aktų salės durų</div>
-<div class="prompt">Kalėdinėje eglutėje 5 šakos. Ant kiekvienos šakos kabo po 3 žaisliukus. Kiek žaisliukų iš viso?</div>
+<div class="prompt">Eglutėje žaisliukai kabo trimis aukštais: pirmame aukšte 2² žaisliukai, antrame 3² žaisliukai, trečiame 2³ žaisliukai. Kiek žaisliukų iš viso?</div>
 
 <input type="text" id="ans" placeholder="Įrašyk atsakymą..." autocomplete="off">
 <button id="checkBtn" type="button">Tikrinti</button>
@@ -65,7 +65,7 @@ function saveDigit(idx, val){
   localStorage.setItem('kaledinis-lobis-kodas', JSON.stringify(arr));
 }
 
-var ANSWERS = ['15'];
+var ANSWERS = ['21'];
 document.getElementById('checkBtn').addEventListener('click', function(){
   var val = normalizeLT(document.getElementById('ans').value);
   if (ANSWERS.indexOf(val) !== -1) {

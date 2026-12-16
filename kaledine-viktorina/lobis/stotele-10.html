@@ -31,10 +31,10 @@ button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
 <body>
 <div class="panel">
 <div class="badge">🗺️ Stotelė 10 / 13</div>
-<div class="icon">🗓️</div>
-<h1>Skaičiavimo mįslė</h1>
+<div class="icon">🧝</div>
+<h1>Atvirkštinio proporcingumo uždavinys</h1>
 <div class="vieta">📍 Prie anglų kalbos kabineto</div>
-<div class="prompt">Jei šiandien antradienis, kokia diena bus po 8 dienų?</div>
+<div class="prompt">3 Kalėdų nykštukai eglutę papuošia per 12 valandų. Per kiek valandų tai padarytų 4 tokio paties greičio nykštukai?</div>
 
 <input type="text" id="ans" placeholder="Įrašyk atsakymą..." autocomplete="off">
 <button id="checkBtn" type="button">Tikrinti</button>
@@ -65,7 +65,7 @@ function saveDigit(idx, val){
   localStorage.setItem('kaledinis-lobis-kodas', JSON.stringify(arr));
 }
 
-var ANSWERS = ['trecidienis','treciadienis'];
+var ANSWERS = ['9'];
 document.getElementById('checkBtn').addEventListener('click', function(){
   var val = normalizeLT(document.getElementById('ans').value);
   if (ANSWERS.indexOf(val) !== -1) {

@@ -31,10 +31,10 @@ button:active { transform:translateY(2px); box-shadow:0 2px 0 #92400e; }
 <body>
 <div class="panel">
 <div class="badge">🗺️ Stotelė 5 / 13</div>
-<div class="icon">📅</div>
-<h1>Kalėdų žinių klausimas</h1>
+<div class="icon">🌡️</div>
+<h1>Neigiamų skaičių uždavinys</h1>
 <div class="vieta">📍 Prie valgyklos</div>
-<div class="prompt">Kurį mėnesį Lietuvoje švenčiame Kūčias ir Kalėdas?</div>
+<div class="prompt">Lauke temperatūra yra −7 °C. Klasėje 21 laipsniu šilčiau. Kokia temperatūra klasėje?</div>
 
 <input type="text" id="ans" placeholder="Įrašyk atsakymą..." autocomplete="off">
 <button id="checkBtn" type="button">Tikrinti</button>
@@ -65,7 +65,7 @@ function saveDigit(idx, val){
   localStorage.setItem('kaledinis-lobis-kodas', JSON.stringify(arr));
 }
 
-var ANSWERS = ['gruodi','gruodis','gruodzio'];
+var ANSWERS = ['14'];
 document.getElementById('checkBtn').addEventListener('click', function(){
   var val = normalizeLT(document.getElementById('ans').value);
   if (ANSWERS.indexOf(val) !== -1) {
