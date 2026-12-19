@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalėdinė Daniel viktorina</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js garso efektams -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #163a5f 0%, #0b1d33 55%, #06101e 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
+
+        #snow-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 0;
+        }
+
+        .glass-panel {
+            background: rgba(15, 35, 62, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        .quiz-card-btn {
+            background: linear-gradient(145deg, #1e4b7a, #123154);
+            border: 2px solid rgba(251, 191, 36, 0.35);
+            box-shadow: 0 6px 0 #0a1c33, 0 10px 18px rgba(0, 0, 0, 0.3);
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .quiz-card-btn:hover:not(:disabled) {
+            transform: translateY(-4px) scale(1.03);
+            border-color: #fbbf24;
+            box-shadow: 0 10px 0 #0a1c33, 0 15px 25px rgba(251, 191, 36, 0.25);
+            background: linear-gradient(145deg, #255b94, #173d68);
+        }
+
+        .quiz-card-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #0a1c33; }
+
+        .quiz-card-btn:disabled {
+            background: rgba(15, 23, 42, 0.45);
+            border-color: rgba(148, 163, 184, 0.15);
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .festive-btn {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            box-shadow: 0 4px 0 #7f1d1d, 0 8px 16px rgba(220, 38, 38, 0.35);
+            transition: all 0.15s ease;
+        }
+        .festive-btn:hover { transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 6px 0 #7f1d1d, 0 12px 20px rgba(220, 38, 38, 0.45); }
+        .festive-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #7f1d1d; }
+
+        .gold-btn {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            box-shadow: 0 4px 0 #92400e, 0 8px 16px rgba(245, 158, 11, 0.3);
+            transition: all 0.15s ease;
+        }
+        .gold-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+        .gold-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #92400e; }
+
+        .correct-btn {
+            background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+            box-shadow: 0 4px 0 #14532d, 0 8px 16px rgba(22, 163, 74, 0.3);
+            transition: all 0.15s ease;
+        }
+        .correct-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        .correct-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #14532d; }
+
+        .wrong-btn {
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+            box-shadow: 0 4px 0 #881337, 0 8px 16px rgba(225, 29, 72, 0.3);
+            transition: all 0.15s ease;
+        }
+        .wrong-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        .wrong-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #881337; }
+
+        .lights-row { display: flex; justify-content: space-around; padding: 0 10px; overflow: hidden; }
+        .bulb { width: 12px; height: 16px; border-radius: 50% 50% 45% 45%; animation: glow 2s infinite alternate; }
+        .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 12px #ef4444; animation-delay: 0s; }
+        .bulb:nth-child(4n+2) { background: #fbbf24; box-shadow: 0 0 12px #fbbf24; animation-delay: 0.5s; }
+        .bulb:nth-child(4n+3) { background: #22c55e; box-shadow: 0 0 12px #22c55e; animation-delay: 1s; }
+        .bulb:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; animation-delay: 1.5s; }
+        @keyframes glow { 0% { opacity: 0.55; transform: scale(0.95); } 100% { opacity: 1; transform: scale(1.1); } }
+
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.92) translateY(12px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+        .animate-pop { animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+        .active-team-ring { border-color: #fbbf24 !important; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45), 0 8px 20px rgba(251, 191, 36, 0.2); transform: translateY(-3px); }
+        .answering-ring { border-color: #38bdf8 !important; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45); }
+        .team-card { transition: all 0.18s ease; cursor: pointer; }
+        .team-card:hover { transform: translateY(-2px); }
+        .podium-row { transition: all 0.18s ease; }
+        .negative-score { color: #fb7185 !important; }
+    </style>
+</head>
+<body class="relative selection:bg-amber-400 selection:text-slate-900">
+
+    <canvas id="snow-canvas"></canvas>
+
+    <div class="relative z-10 w-full border-b border-slate-700/50 bg-slate-950/40 py-2">
+        <div class="lights-row max-w-6xl mx-auto">
+            <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+            <span class="bulb hidden sm:inline-block"></span><span class="bulb hidden sm:inline-block"></span>
+            <span class="bulb hidden md:inline-block"></span><span class="bulb hidden md:inline-block"></span>
+            <span class="bulb hidden md:inline-block"></span><span class="bulb hidden md:inline-block"></span>
+        </div>
+    </div>
+
+    <div id="app" class="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col min-h-[calc(100vh-40px)]">
+
+        <!-- ================= 1. PRADINIS EKRANAS ================= -->
+        <section id="setup-screen" class="flex-1 flex flex-col items-center justify-center py-4">
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 w-full max-w-3xl text-center">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-sm font-semibold mb-4">
+                    <span>🎄</span> Kalėdinis matematikos žaidimas
+                </div>
+
+                <h1 class="text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400 mb-3 drop-shadow">
+                    Kalėdinė Daniel viktorina
+                </h1>
+                <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto mb-6">
+                    6 temos, 30 klausimų nuo 100 iki 500 taškų: kombinatorika, skaičiai, logika, matematinės mįslės,
+                    laipsniai, lygtys ir nelygybės. Teisingas atsakymas taškus
+                    <span class="text-emerald-400 font-semibold">prideda</span>, neteisingas
+                    <span class="text-rose-400 font-semibold">atima</span>!
+                </p>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-amber-200 uppercase tracking-wider mb-3">
+                        Pasirinkite komandų skaičių (iki 6):
+                    </label>
+                    <div class="flex flex-wrap justify-center gap-2 sm:gap-3" id="team-count-buttons">
+                        <button type="button" data-count="1" class="team-count-btn px-5 py-2.5 rounded-2xl font-display font-bold text-lg border-2 border-slate-600 bg-slate-800/70 hover:border-amber-400 transition">1</button>
+                        <button type="button" data-count="2" class="team-count-btn px-5 py-2.5 rounded-2xl font-display font-bold text-lg border-2 border-amber-400 bg-amber-500/20 text-amber-300 transition">2</button>
+                        <button type="button" data-count="3" class="team-count-btn px-5 py-2.5 rounded-2xl font-display font-bold text-lg border-2 border-slate-600 bg-slate-800/70 hover:border-amber-400 transition">3</button>
+                        <button type="button" data-count="4" class="team-count-btn px-5 py-2.5 rounded-2xl font-display font-bold text-lg border-2 border-slate-600 bg-slate-800/70 hover:border-amber-400 transition">4</button>
+                        <button type="button" data-count="5" class="team-count-btn px-5 py-2.5 rounded-2xl font-display font-bold text-lg border-2 border-slate-600 bg-slate-800/70 hover:border-amber-400 transition">5</button>
+                        <button type="button" data-count="6" class="team-count-btn px-5 py-2.5 rounded-2xl font-display font-bold text-lg border-2 border-slate-600 bg-slate-800/70 hover:border-amber-400 transition">6</button>
+                    </div>
+                </div>
+
+                <div id="team-inputs-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3 text-left">
+                    <!-- Dinamiškai generuojama JS -->
+                </div>
+                <p class="text-xs text-slate-400 mb-6">
+                    Patarimas: žaidimo metu galėsite spustelėti bet kurios komandos kortelę, jei norėsite pakeisti eilę.
+                    Žaisti galima ir vienam (1 komanda) — tada tiesiog kaupi taškus pats prieš save.
+                </p>
+
+                <button id="start-game-btn" type="button" class="festive-btn text-white font-display font-bold text-xl sm:text-2xl px-10 py-4 rounded-2xl w-full sm:w-auto inline-flex items-center justify-center gap-3">
+                    <span>🎅</span> Pradėti viktoriną!
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= 2. ŽAIDIMO EKRANAS ================= -->
+        <section id="game-screen" class="hidden flex-1 flex flex-col gap-4">
+            <header class="glass-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl sm:text-3xl">🎄</span>
+                    <div>
+                        <h2 class="text-lg sm:text-2xl font-bold text-amber-300 leading-tight">Kalėdinė Daniel viktorina</h2>
+                        <p class="text-xs sm:text-sm text-slate-300">
+                            Liko klausimų: <span id="remaining-count" class="font-bold text-white">30</span> / 30
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="mute-toggle-btn" type="button" title="Įjungti/išjungti garsą" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-lg transition">
+                        🔊
+                    </button>
+                    <button id="finish-early-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm transition">
+                        🏁 Baigti žaidimą
+                    </button>
+                    <button id="reset-game-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-700/80 hover:bg-rose-600 text-slate-200 hover:text-white font-semibold text-xs sm:text-sm transition">
+                        ↺ Naujas
+                    </button>
+                </div>
+            </header>
+
+            <!-- Komandų juosta su eilės žyma -->
+            <div id="scoreboard-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                <!-- Dinamiškai generuojama JS -->
+            </div>
+
+            <main class="glass-panel rounded-3xl p-3 sm:p-5 flex-1 flex flex-col justify-center">
+                <div id="quiz-board" class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+                    <!-- Dinamiškai generuojama JS -->
+                </div>
+            </main>
+        </section>
+
+        <!-- ================= 3. REZULTATŲ EKRANAS ================= -->
+        <section id="podium-screen" class="hidden flex-1 flex flex-col items-center justify-center py-4">
+            <div class="glass-panel rounded-3xl p-6 sm:p-10 w-full max-w-3xl text-center animate-pop">
+                <div class="text-5xl sm:text-6xl mb-3">🏆🎄✨</div>
+                <h2 class="text-3xl sm:text-5xl font-bold text-amber-300 mb-2">Viktorinos nugalėtojai!</h2>
+                <p class="text-slate-300 mb-8">Sveikiname su puikiu žaidimu ir artėjančiomis šventėmis!</p>
+
+                <div id="podium-results" class="space-y-3 mb-8 text-left">
+                    <!-- Dinamiškai generuojama JS -->
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button id="back-to-board-btn" type="button" class="px-6 py-3 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-display font-bold text-lg transition">
+                        ← Grįžti į lentą
+                    </button>
+                    <button id="play-again-btn" type="button" class="festive-btn px-8 py-3 rounded-2xl text-white font-display font-bold text-lg">
+                        🔄 Žaisti iš naujo
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- ================= KLAUSIMO MODALAS ================= -->
+    <div id="question-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md overflow-y-auto">
+        <div class="glass-panel border-amber-400/40 rounded-3xl w-full max-w-2xl p-5 sm:p-7 animate-pop my-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-700/70 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <span id="modal-category-icon" class="text-2xl">🎲</span>
+                    <div>
+                        <span id="modal-category-name" class="block text-xs uppercase tracking-wider text-amber-300 font-bold">Kategorija</span>
+                        <span id="modal-points" class="font-display font-bold text-xl text-white">100 taškų</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 bg-slate-900/70 border border-slate-700 rounded-2xl px-3 py-1.5">
+                    <span class="text-lg">⏱️</span>
+                    <span id="timer-display" class="font-display font-bold text-xl text-amber-300 w-8 text-center">30</span>
+                    <button id="timer-toggle-btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 text-xs font-bold transition">Start</button>
+                    <button id="timer-reset-btn" type="button" class="px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold transition">↺</button>
+                </div>
+
+                <button id="close-modal-btn" type="button" title="Grįžti į lentą" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold transition">✕</button>
+            </div>
+
+            <!-- Kuri komanda šiuo metu atsakinėja -->
+            <div class="mb-4">
+                <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">Atsakinėja komanda:</p>
+                <div id="answering-team-buttons" class="flex flex-wrap gap-2">
+                    <!-- Dinamiškai generuojama JS -->
+                </div>
+            </div>
+
+            <!-- Klausimo turinys -->
+            <div id="modal-content" class="mb-5">
+                <!-- Dinamiškai generuojama JS -->
+            </div>
+
+            <div class="text-center mb-5">
+                <button id="reveal-answer-btn" type="button" class="gold-btn text-slate-950 font-display font-bold px-6 py-2.5 rounded-xl inline-flex items-center gap-2">
+                    <span>💡</span> Rodyti teisingą atsakymą
+                </button>
+            </div>
+
+            <div id="answer-reveal" class="hidden bg-emerald-950/60 border-2 border-emerald-400/60 rounded-2xl p-4 text-center animate-pop mb-5">
+                <span class="text-xs uppercase tracking-widest text-emerald-300 font-bold">Teisingas atsakymas</span>
+                <h3 id="modal-answer-title" class="text-xl sm:text-2xl font-bold text-white mt-1">Atsakymas</h3>
+                <p id="modal-answer-extra" class="text-emerald-200 text-sm mt-1.5"></p>
+            </div>
+
+            <!-- Vertinimas: visada matomas, nepriklausomai nuo atsakymo atskleidimo -->
+            <div class="grid grid-cols-2 gap-3">
+                <button id="mark-correct-btn" type="button" class="correct-btn text-white font-display font-bold py-3 rounded-xl flex items-center justify-center gap-2">
+                    <span>✓ Teisingai</span> <span id="correct-points-label">+100</span>
+                </button>
+                <button id="mark-wrong-btn" type="button" class="wrong-btn text-white font-display font-bold py-3 rounded-xl flex items-center justify-center gap-2">
+                    <span>✗ Neteisingai</span> <span id="wrong-points-label">−100</span>
+                </button>
+            </div>
+            <button id="return-board-btn" type="button" class="w-full mt-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-semibold text-sm transition">
+                Grįžti į lentą (neužskaityti klausimo)
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= PATVIRTINIMO MODALAS ================= -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl p-6 max-w-md w-full text-center animate-pop border-amber-400/30">
+            <div class="text-4xl mb-3">🎄</div>
+            <h3 id="confirm-title" class="text-xl font-bold text-white mb-2">Pradėti naują žaidimą?</h3>
+            <p id="confirm-message" class="text-slate-300 text-sm mb-6">Visi dabartiniai taškai ir pažanga bus ištrinti.</p>
+            <div class="flex justify-center gap-3">
+                <button id="confirm-cancel-btn" type="button" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold transition">Atšaukti</button>
+                <button id="confirm-ok-btn" type="button" class="festive-btn px-6 py-2.5 rounded-xl text-white font-semibold">Patvirtinti</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. KONFIGŪRACIJA IR KLAUSIMŲ BANKAS (Danieliui, 6 temos x 5 klausimai)
+           ===================================================================== */
+
+        const DEFAULT_TEAMS = [
+            { name: 'Sniego gniūžtės', emoji: '❄️', color: 'from-sky-500 to-blue-600' },
+            { name: 'Elfiukai', emoji: '🧝', color: 'from-emerald-500 to-green-600' },
+            { name: 'Rudolfai', emoji: '🦌', color: 'from-red-500 to-rose-600' },
+            { name: 'Meduoliai', emoji: '🍪', color: 'from-amber-500 to-orange-600' },
+            { name: 'Žvaigždutės', emoji: '⭐', color: 'from-yellow-400 to-amber-500' },
+            { name: 'Šerkšnas', emoji: '❄️', color: 'from-indigo-500 to-purple-600' }
+        ];
+
+        const QUIZ_DATA = [
+            {
+                id: 'kombinatorika',
+                title: 'Kombinatorika',
+                icon: '🎲',
+                colorClass: 'from-rose-600 to-red-700',
+                questions: [
+                    { points: 100, prompt: 'Eglutei puošti turi 3 girliandų spalvas (raudoną, auksinę, žalią) ir 2 žvaigždės rūšis. Kiek skirtingų girliandos ir žvaigždės derinių gali sudaryti?', answer: '6 deriniai', extra: '3 · 2 = 6 (daugybos taisyklė).' },
+                    { points: 200, prompt: 'Ant lentynos reikia sustatyti iš eilės 4 skirtingas dovanų dėžutes. Kiek skirtingų tvarkų (eilių) galima sudaryti?', answer: '24 tvarkos', extra: '4! = 4 · 3 · 2 · 1 = 24.' },
+                    { points: 300, prompt: 'Kalėdų senelis turi pasirinkti 2 elfus iš 5 padėti nešti dovanas, tvarka nesvarbi. Keliais skirtingais būdais tai galima padaryti?', answer: '10 būdų', extra: 'C(5,2) = (5 · 4) ÷ 2 = 10.' },
+                    { points: 400, prompt: 'Kiek skirtingų trijų skaitmenų kodų (skaitmenys nesikartoja) galima sudaryti iš skaitmenų 1, 2, 3, 4, 5?', answer: '60 kodų', extra: '5 · 4 · 3 = 60 (pirmam skaitmeniui 5 galimybės, antram 4, trečiam 3).' },
+                    { points: 500, prompt: 'Kalėdinėje eisenoje išsirikiuoja 3 berniukai ir 3 mergaitės, kurie privalo stovėti pakaitomis (B-M-B-M-B-M arba M-B-M-B-M-B). Keliais skirtingais būdais juos galima sustatyti eilėje?', answer: '72 būdai', extra: '2 · 3! · 3! = 2 · 6 · 6 = 72 (2 schemos, kiekvienoje berniukai ir mergaitės sukeičiami tarpusavyje).' }
+                ]
+            },
+            {
+                id: 'skaiciai',
+                title: 'Skaičiai',
+                icon: '🔢',
+                colorClass: 'from-amber-500 to-orange-600',
+                questions: [
+                    { points: 100, prompt: 'Koks yra skaičių 18 ir 24 didžiausias bendras daliklis (DBD)?', answer: '6', extra: '18 = 2 · 3², 24 = 2³ · 3, bendri daugikliai: 2 · 3 = 6.' },
+                    { points: 200, prompt: 'Koks yra skaičių 4 ir 6 mažiausias bendras kartotinis (MBK)?', answer: '12', extra: 'Kartotiniai: 4, 8, 12... ir 6, 12... pirmas bendras — 12.' },
+                    { points: 300, prompt: 'Kiek pirminių skaičių yra tarp 1 ir 20 (imtinai)?', answer: '8', extra: '2, 3, 5, 7, 11, 13, 17, 19 — iš viso 8 pirminiai skaičiai.' },
+                    { points: 400, prompt: 'Koks yra mažiausias trijų skaitmenų skaičius, kuris dalijasi IR iš 4, IR iš 9?', answer: '108', extra: 'MBK(4, 9) = 36. Mažiausias trijų skaitmenų 36 kartotinis: 36 · 3 = 108.' },
+                    { points: 500, prompt: 'Kam lygi skaičiaus 2¹⁰ skaitmenų suma?', answer: '7', extra: '2¹⁰ = 1024. Skaitmenų suma: 1 + 0 + 2 + 4 = 7.' }
+                ]
+            },
+            {
+                id: 'logika',
+                title: 'Logika',
+                icon: '🧠',
+                colorClass: 'from-emerald-600 to-teal-700',
+                questions: [
+                    { points: 100, prompt: 'Eglutę puošė trys vaikai: Ona, Petras ir Marta. Ona pradėjo puošti anksčiau už Petrą, o Marta pradėjo vėliausiai iš visų trijų. Kas pradėjo puošti PIRMAS?', answer: 'Ona', extra: 'Kadangi Marta — trečia, o Ona turi būti anksčiau už Petrą, tvarka: Ona, Petras, Marta.' },
+                    { points: 200, prompt: 'Keturi draugai — Tomas, Jonas, Ieva ir Austėja — nusipirko po vieną skirtingos spalvos kepurę: raudoną, mėlyną, žalią ir geltoną. Tomo kepurė mėlyna. Jono kepurė nei raudona, nei žalia, nei mėlyna. Ievos kepurė nežalia. Kokios spalvos kepurė Ievai?', answer: 'Raudona', extra: 'Jonas lieka su geltona (vienintelė neatmesta). Liko raudona ir žalia Ievai bei Austėjai — Ieva nežalia, taigi Ieva raudona, Austėja žalia.' },
+                    { points: 300, prompt: 'Trys draugai — Lukas, Mantas ir Dovydas — kartu turi 36 metus. Lukas 3 metais vyresnis už Mantą, o Dovydas 3 metais jaunesnis už Mantą. Kiek metų Mantui?', answer: '12 metų', extra: '(m+3) + m + (m−3) = 36, taigi 3m = 36, m = 12.' },
+                    { points: 400, prompt: 'Keturios draugės — Aušra, Gabija, Rūta ir Eglė — gyvena skirtinguose namo aukštuose nuo 1 iki 4. Eglė gyvena 1 aukšte. Aušra negyvena nei 1, nei 4 aukšte. Gabija gyvena kaimyniniame aukšte su Rūta (aukštų numeriai skiriasi lygiai per 1). Kuriame aukšte gyvena Aušra, jeigu Rūta gyvena 3 aukšte?', answer: '2 aukšte', extra: 'Eglė = 1, Rūta = 3. Aušra negali būti 1 ar 4, taigi Aušra = 2, o Gabija = 4 (kaimynė su Rūta, nes |4−3|=1).' },
+                    { points: 500, prompt: 'Penki broliai — Jonas, Darius, Tomas, Lukas ir Mantas — sėdi suoliuke, vietos sunumeruotos 1–5 iš kairės į dešinę. Lukas sėdi pačioje dešinėje (5 vietoje). Darius sėdi 3 vietoje. Jonas sėdi kairiau už Darių. Tomas sėdi per vieną vietą nuo Jono (tarp jų lygiai viena vieta). Kurioje vietoje sėdi Tomas?', answer: '4 vietoje', extra: 'Jonas turi būti 1 arba 2 vietoje (kairiau Dariaus=3). Jei Jonas=1, Tomas turėtų būti 3 vietoje (užimta) — netinka. Taigi Jonas=2, Tomas=2+2=4, o Mantas lieka 1 vietoje.' }
+                ]
+            },
+            {
+                id: 'misles',
+                title: 'Matematinės mįslės',
+                icon: '🧩',
+                colorClass: 'from-sky-600 to-cyan-700',
+                questions: [
+                    { points: 100, prompt: 'Du tėvai ir du sūnūs kalėdiniam pietumi pagavo lygiai tris žuvis, ir kiekvienas jų parsinešė namo po žuvį. Kaip tai įmanoma?', answer: 'Jie buvo tik trys žmonės', extra: 'Senelis, tėvas ir sūnus: senelis yra tėvas savo sūnui (tėvui), o tas tėvas yra tėvas savo sūnui. Taigi „du tėvai ir du sūnūs" — iš tikrųjų trys žmonės.' },
+                    { points: 200, prompt: 'Kiek mėnesių per metus turi bent 28 dienas?', answer: 'Visi 12 mėnesių', extra: 'Net vasaris, trumpiausias mėnuo, turi bent 28 dienas.' },
+                    { points: 300, prompt: 'Kalėdų senelio maiše yra tiek obuolių, kad pusė jų ir dar pusė obuolio sudaro visus maiše esančius obuolius. Kiek obuolių yra maiše?', answer: '1 obuolys', extra: 'x/2 + 1/2 = x ⇒ 1/2 = x/2 ⇒ x = 1.' },
+                    { points: 400, prompt: 'Eglutė su 20 % nuolaida kainuoja 48 €. Kiek eglutė kainavo be nuolaidos?', answer: '60 €', extra: 'x · 0,8 = 48 ⇒ x = 48 ÷ 0,8 = 60.' },
+                    { points: 500, prompt: 'Kalėdų senelio dovanų maišas pildosi taip, kad kiekvieną minutę dovanų skaičius jame padvigubėja. Jei maišas visiškai pilnas lygiai po 60 minučių, kurią minutę jis buvo pilnas tik per pusę?', answer: '59-ąją minutę', extra: 'Kadangi kiekvieną minutę kiekis padvigubėja, minutę prieš pilną maišą (59-ąją) jame buvo lygiai pusė.' }
+                ]
+            },
+            {
+                id: 'laipsniai',
+                title: 'Laipsniai',
+                icon: '⚡',
+                colorClass: 'from-violet-600 to-indigo-700',
+                questions: [
+                    { points: 100, prompt: 'Apskaičiuok: 2³ · 2²', answer: '32', extra: '2³⁺² = 2⁵ = 32.' },
+                    { points: 200, prompt: 'Kam lygi reiškinio (3²)³ reikšmė?', answer: '729', extra: '(3²)³ = 3⁶ = 729.' },
+                    { points: 300, prompt: 'Apskaičiuok: 5⁴ : 5²', answer: '25', extra: '5⁴⁻² = 5² = 25.' },
+                    { points: 400, prompt: 'Kam lygus x, jei 2ˣ = 64?', answer: 'x = 6', extra: '2⁶ = 64, taigi x = 6.' },
+                    { points: 500, prompt: 'Apskaičiuok reiškinio (2³)² : 2⁴ + 3² reikšmę.', answer: '13', extra: '(2³)² = 64, 64 : 2⁴ = 64 : 16 = 4, 4 + 3² = 4 + 9 = 13.' }
+                ]
+            },
+            {
+                id: 'lygtys',
+                title: 'Lygtys ir nelygybės',
+                icon: '⚖️',
+                colorClass: 'from-fuchsia-600 to-pink-700',
+                questions: [
+                    { points: 100, prompt: 'Išspręsk lygtį: x + 15 = 32. Kam lygu x?', answer: 'x = 17', extra: 'x = 32 − 15 = 17.' },
+                    { points: 200, prompt: 'Išspręsk lygtį: 4x − 7 = 21. Kam lygu x?', answer: 'x = 7', extra: '4x = 28, x = 28 ÷ 4 = 7.' },
+                    { points: 300, prompt: 'Išspręsk nelygybę: 2x + 3 < 15. Koks DIDŽIAUSIAS sveikasis x, tenkinantis nelygybę?', answer: '5', extra: '2x < 12, x < 6. Didžiausias toks sveikasis skaičius yra 5.' },
+                    { points: 400, prompt: 'Išspręsk lygtį: 3(x − 2) = 2x + 1. Kam lygu x?', answer: 'x = 7', extra: '3x − 6 = 2x + 1, x = 7.' },
+                    { points: 500, prompt: 'Išspręsk nelygybę: 5 − 3x ≥ −4. Koks DIDŽIAUSIAS sveikasis x, tenkinantis nelygybę?', answer: '3', extra: '−3x ≥ −9. Dalijant iš neigiamo skaičiaus, ženklas apsiverčia: x ≤ 3. Didžiausias toks sveikasis skaičius yra 3.' }
+                ]
+            }
+        ];
+
+        /* =====================================================================
+           2. BENDRA ŽAIDIMO BŪSENA
+           ===================================================================== */
+
+        const state = {
+            teams: [],
+            pickerIndex: 0,          // kieno eilė rinktis kategoriją/taškus
+            answeringIndex: 0,       // kuri komanda šiuo metu atsakinėja į atvertą klausimą
+            usedQuestions: new Set(),// raktai "catId-qIndex", pažymimi TIK įvertinus
+            remainingCount: 30,
+            currentQuestion: null,
+            muted: false,
+            timer: { seconds: 30, running: false, intervalId: null }
+        };
+
+        let selectedTeamCount = 2;
+        let audioUnlocked = false;
+        let sfxSynth = null;
+
+        /* =====================================================================
+           3. DOM NUORODOS
+           ===================================================================== */
+
+        const $ = (id) => document.getElementById(id);
+
+        const setupScreen = $('setup-screen');
+        const gameScreen = $('game-screen');
+        const podiumScreen = $('podium-screen');
+        const teamCountButtonsEl = $('team-count-buttons');
+        const teamInputsGrid = $('team-inputs-grid');
+        const startGameBtn = $('start-game-btn');
+        const quizBoard = $('quiz-board');
+        const scoreboardGrid = $('scoreboard-grid');
+        const remainingCountEl = $('remaining-count');
+        const muteToggleBtn = $('mute-toggle-btn');
+        const finishEarlyBtn = $('finish-early-btn');
+        const resetGameBtn = $('reset-game-btn');
+        const podiumResults = $('podium-results');
+        const backToBoardBtn = $('back-to-board-btn');
+        const playAgainBtn = $('play-again-btn');
+
+        const questionModal = $('question-modal');
+        const modalCategoryIcon = $('modal-category-icon');
+        const modalCategoryName = $('modal-category-name');
+        const modalPoints = $('modal-points');
+        const modalContent = $('modal-content');
+        const answeringTeamButtons = $('answering-team-buttons');
+        const revealAnswerBtn = $('reveal-answer-btn');
+        const answerReveal = $('answer-reveal');
+        const modalAnswerTitle = $('modal-answer-title');
+        const modalAnswerExtra = $('modal-answer-extra');
+        const correctPointsLabel = $('correct-points-label');
+        const wrongPointsLabel = $('wrong-points-label');
+        const markCorrectBtn = $('mark-correct-btn');
+        const markWrongBtn = $('mark-wrong-btn');
+        const returnBoardBtn = $('return-board-btn');
+        const closeModalBtn = $('close-modal-btn');
+
+        const timerDisplay = $('timer-display');
+        const timerToggleBtn = $('timer-toggle-btn');
+        const timerResetBtn = $('timer-reset-btn');
+
+        const confirmModal = $('confirm-modal');
+        const confirmTitle = $('confirm-title');
+        const confirmMessage = $('confirm-message');
+        const confirmCancelBtn = $('confirm-cancel-btn');
+        const confirmOkBtn = $('confirm-ok-btn');
+
+        /* =====================================================================
+           4. PATVIRTINIMO MODALAS (pakeičia confirm())
+           ===================================================================== */
+
+        function askConfirm(title, message, onConfirm) {
+            confirmTitle.textContent = title;
+            confirmMessage.textContent = message;
+            confirmModal.classList.remove('hidden');
+
+            const cleanup = () => {
+                confirmModal.classList.add('hidden');
+                confirmOkBtn.removeEventListener('click', okHandler);
+                confirmCancelBtn.removeEventListener('click', cancelHandler);
+            };
+            const okHandler = () => { cleanup(); onConfirm(); };
+            const cancelHandler = () => { cleanup(); };
+
+            confirmOkBtn.addEventListener('click', okHandler);
+            confirmCancelBtn.addEventListener('click', cancelHandler);
+        }
+
+        /* =====================================================================
+           5. GARSAS (Tone.js)
+           ===================================================================== */
+
+        async function ensureAudio() {
+            if (!audioUnlocked) {
+                try { await Tone.start(); } catch (e) { /* jau atrakinta */ }
+                sfxSynth = new Tone.Synth({ oscillator: { type: 'triangle' } }).toDestination();
+                audioUnlocked = true;
+            }
+            Tone.Destination.mute = state.muted;
+        }
+
+        function playSfx(type) {
+            if (state.muted || !sfxSynth) return;
+            const now = Tone.now();
+            if (type === 'click') {
+                sfxSynth.triggerAttackRelease('C5', 0.08, now);
+            } else if (type === 'correct') {
+                sfxSynth.triggerAttackRelease('C5', 0.12, now);
+                sfxSynth.triggerAttackRelease('E5', 0.12, now + 0.12);
+                sfxSynth.triggerAttackRelease('G5', 0.2, now + 0.24);
+            } else if (type === 'wrong') {
+                sfxSynth.triggerAttackRelease('F3', 0.3, now);
+                sfxSynth.triggerAttackRelease('D#3', 0.4, now + 0.15);
+            } else if (type === 'timeout') {
+                sfxSynth.triggerAttackRelease('A4', 0.15, now);
+                sfxSynth.triggerAttackRelease('A3', 0.3, now + 0.15);
+            }
+        }
+
+        /* =====================================================================
+           6. SNIEGO FONAS
+           ===================================================================== */
+
+        function initSnow() {
+            const canvas = $('snow-canvas');
+            const ctx = canvas.getContext('2d');
+            let flakes = [];
+
+            function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+            resize();
+            window.addEventListener('resize', resize);
+
+            const flakeCount = Math.min(90, Math.floor(window.innerWidth / 12));
+            for (let i = 0; i < flakeCount; i++) {
+                flakes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    r: Math.random() * 2.5 + 1,
+                    speed: Math.random() * 0.6 + 0.3,
+                    drift: Math.random() * 0.6 - 0.3,
+                    opacity: Math.random() * 0.5 + 0.3
+                });
+            }
+
+            function tick() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffffff';
+                flakes.forEach((f) => {
+                    ctx.globalAlpha = f.opacity;
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    f.y += f.speed;
+                    f.x += f.drift;
+                    if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
+                    if (f.x > canvas.width) f.x = 0;
+                    if (f.x < 0) f.x = canvas.width;
+                });
+                ctx.globalAlpha = 1;
+                requestAnimationFrame(tick);
+            }
+            tick();
+        }
+
+        /* =====================================================================
+           7. KOMANDŲ REGISTRACIJA
+           ===================================================================== */
+
+        function renderTeamInputs(count) {
+            teamInputsGrid.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const def = DEFAULT_TEAMS[i];
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex items-center gap-2 bg-slate-800/60 border border-slate-600 rounded-xl px-3 py-2';
+                wrapper.innerHTML = `
+                    <span class="text-xl">${def.emoji}</span>
+                    <input type="text" data-team-index="${i}" maxlength="24"
+                        class="team-name-input flex-1 bg-transparent outline-none text-white font-semibold placeholder-slate-500"
+                        placeholder="Pvz., ${def.name}" value="${def.name}">
+                `;
+                teamInputsGrid.appendChild(wrapper);
+            }
+        }
+
+        teamCountButtonsEl.addEventListener('click', (e) => {
+            const btn = e.target.closest('.team-count-btn');
+            if (!btn) return;
+            selectedTeamCount = parseInt(btn.dataset.count, 10);
+            document.querySelectorAll('.team-count-btn').forEach((b) => {
+                b.classList.remove('border-amber-400', 'bg-amber-500/20', 'text-amber-300');
+                b.classList.add('border-slate-600', 'bg-slate-800/70');
+            });
+            btn.classList.remove('border-slate-600', 'bg-slate-800/70');
+            btn.classList.add('border-amber-400', 'bg-amber-500/20', 'text-amber-300');
+            renderTeamInputs(selectedTeamCount);
+        });
+
+        startGameBtn.addEventListener('click', async () => {
+            await ensureAudio();
+            playSfx('click');
+
+            const inputs = teamInputsGrid.querySelectorAll('.team-name-input');
+            state.teams = Array.from(inputs).map((input, i) => {
+                const def = DEFAULT_TEAMS[i];
+                const name = input.value.trim() || def.name;
+                return { name, emoji: def.emoji, color: def.color, score: 0 };
+            });
+
+            state.usedQuestions = new Set();
+            state.remainingCount = 30;
+            state.pickerIndex = 0;
+
+            renderQuizBoard();
+            renderScoreboard();
+            remainingCountEl.textContent = state.remainingCount;
+
+            setupScreen.classList.add('hidden');
+            podiumScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+        });
+
+        renderTeamInputs(selectedTeamCount);
+
+        /* =====================================================================
+           8. VIKTORINOS LENTA
+           ===================================================================== */
+
+        function renderQuizBoard() {
+            quizBoard.innerHTML = '';
+            QUIZ_DATA.forEach((category) => {
+                const col = document.createElement('div');
+                col.className = 'flex flex-col gap-2';
+
+                const header = document.createElement('div');
+                header.className = `rounded-2xl py-3 px-2 text-center font-display font-bold text-white bg-gradient-to-r ${category.colorClass} shadow-lg`;
+                header.innerHTML = `<div class="text-xl sm:text-2xl mb-0.5">${category.icon}</div><div class="text-xs sm:text-sm leading-tight">${category.title}</div>`;
+                col.appendChild(header);
+
+                category.questions.forEach((q, qIndex) => {
+                    const key = `${category.id}-${qIndex}`;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'quiz-card-btn rounded-xl py-3 sm:py-4 text-amber-300 font-display font-bold text-base sm:text-lg w-full';
+                    btn.textContent = q.points;
+                    btn.disabled = state.usedQuestions.has(key);
+                    btn.addEventListener('click', () => openQuestion(category, qIndex));
+                    col.appendChild(btn);
+                });
+
+                quizBoard.appendChild(col);
+            });
+        }
+
+        /* =====================================================================
+           9. KOMANDŲ JUOSTA (su eilės žyma)
+           ===================================================================== */
+
+        function renderScoreboard() {
+            scoreboardGrid.innerHTML = '';
+            state.teams.forEach((team, index) => {
+                const isPicking = index === state.pickerIndex;
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = `team-card glass-panel rounded-2xl p-3 border-2 text-center ${isPicking ? 'active-team-ring border-amber-400' : 'border-slate-700'}`;
+                card.innerHTML = `
+                    <div class="text-2xl">${team.emoji}</div>
+                    <div class="text-xs sm:text-sm font-semibold text-white truncate">${escapeHtml(team.name)}</div>
+                    <div class="text-lg sm:text-xl font-display font-bold ${team.score < 0 ? 'negative-score' : 'text-amber-300'}">${team.score}</div>
+                    <div class="text-[10px] uppercase tracking-wider font-bold mt-0.5 ${isPicking ? 'text-amber-300' : 'text-slate-500'}">
+                        ${isPicking ? '★ Renkasi dabar' : 'Laukia eilės'}
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    state.pickerIndex = index;
+                    renderScoreboard();
+                    playSfx('click');
+                });
+                scoreboardGrid.appendChild(card);
+            });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /* =====================================================================
+           10. KLAUSIMO MODALAS
+           ===================================================================== */
+
+        function openQuestion(category, qIndex) {
+            const key = `${category.id}-${qIndex}`;
+            if (state.usedQuestions.has(key)) return;
+
+            playSfx('click');
+            const question = category.questions[qIndex];
+            state.currentQuestion = { catId: category.id, qIndex, category, question, key };
+            state.answeringIndex = state.pickerIndex;
+
+            modalCategoryIcon.textContent = category.icon;
+            modalCategoryName.textContent = category.title;
+            modalPoints.textContent = `${question.points} taškų`;
+            correctPointsLabel.textContent = `+${question.points}`;
+            wrongPointsLabel.textContent = `−${question.points}`;
+
+            renderAnsweringTeamButtons();
+            renderModalContent(question);
+
+            answerReveal.classList.add('hidden');
+            modalAnswerTitle.textContent = '';
+            modalAnswerExtra.textContent = '';
+
+            resetTimer();
+            questionModal.classList.remove('hidden');
+        }
+
+        function renderAnsweringTeamButtons() {
+            answeringTeamButtons.innerHTML = '';
+            state.teams.forEach((team, index) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isSelected = index === state.answeringIndex;
+                btn.className = `px-3 py-1.5 rounded-xl border-2 font-semibold text-sm flex items-center gap-1.5 bg-gradient-to-br ${team.color} bg-opacity-25 ${isSelected ? 'answering-ring' : 'border-transparent opacity-70'}`;
+                btn.innerHTML = `<span>${team.emoji}</span><span>${escapeHtml(team.name)}</span>`;
+                btn.addEventListener('click', () => {
+                    state.answeringIndex = index;
+                    playSfx('click');
+                    renderAnsweringTeamButtons();
+                });
+                answeringTeamButtons.appendChild(btn);
+            });
+        }
+
+        function renderModalContent(question) {
+            modalContent.innerHTML = `
+                <p class="text-lg leading-relaxed text-slate-100 bg-slate-900/50 border border-slate-700 rounded-2xl p-5">${question.prompt}</p>
+            `;
+        }
+
+        revealAnswerBtn.addEventListener('click', () => {
+            const { question } = state.currentQuestion;
+            playSfx('click');
+            pauseTimer();
+            answerReveal.classList.remove('hidden');
+            modalAnswerTitle.textContent = question.answer;
+            modalAnswerExtra.textContent = question.extra || '';
+        });
+
+        markCorrectBtn.addEventListener('click', () => {
+            const { question, key } = state.currentQuestion;
+            state.teams[state.answeringIndex].score += question.points;
+            state.pickerIndex = state.answeringIndex; // teisingai atsakiusi komanda renkasi kitą
+            state.usedQuestions.add(key);
+            state.remainingCount -= 1;
+            playSfx('correct');
+            finishQuestion();
+        });
+
+        markWrongBtn.addEventListener('click', () => {
+            const { question, key } = state.currentQuestion;
+            state.teams[state.answeringIndex].score -= question.points;
+            state.pickerIndex = (state.pickerIndex + 1) % state.teams.length; // eilė keliauja toliau
+            state.usedQuestions.add(key);
+            state.remainingCount -= 1;
+            playSfx('wrong');
+            finishQuestion();
+        });
+
+        function finishQuestion() {
+            remainingCountEl.textContent = state.remainingCount;
+            renderQuizBoard();
+            renderScoreboard();
+            closeQuestionModal();
+            if (state.remainingCount <= 0) showPodium();
+        }
+
+        returnBoardBtn.addEventListener('click', () => {
+            playSfx('click');
+            closeQuestionModal();
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            playSfx('click');
+            closeQuestionModal();
+        });
+
+        function closeQuestionModal() {
+            pauseTimer();
+            questionModal.classList.add('hidden');
+            state.currentQuestion = null;
+        }
+
+        /* =====================================================================
+           11. LAIKMATIS
+           ===================================================================== */
+
+        function resetTimer() {
+            pauseTimer();
+            state.timer.seconds = 30;
+            timerDisplay.textContent = state.timer.seconds;
+            timerToggleBtn.textContent = 'Start';
+        }
+
+        function pauseTimer() {
+            if (state.timer.intervalId) { clearInterval(state.timer.intervalId); state.timer.intervalId = null; }
+            state.timer.running = false;
+            timerToggleBtn.textContent = 'Start';
+        }
+
+        function startTimer() {
+            if (state.timer.running) return;
+            state.timer.running = true;
+            timerToggleBtn.textContent = 'Pauzė';
+            state.timer.intervalId = setInterval(() => {
+                state.timer.seconds -= 1;
+                timerDisplay.textContent = state.timer.seconds;
+                if (state.timer.seconds <= 0) { pauseTimer(); playSfx('timeout'); }
+            }, 1000);
+        }
+
+        timerToggleBtn.addEventListener('click', async () => {
+            await ensureAudio();
+            if (state.timer.running) { pauseTimer(); }
+            else { if (state.timer.seconds <= 0) state.timer.seconds = 30; startTimer(); }
+        });
+
+        timerResetBtn.addEventListener('click', () => { resetTimer(); });
+
+        /* =====================================================================
+           12. GARSO IŠJUNGIMAS / ĮJUNGIMAS
+           ===================================================================== */
+
+        muteToggleBtn.addEventListener('click', () => {
+            state.muted = !state.muted;
+            muteToggleBtn.textContent = state.muted ? '🔇' : '🔊';
+            if (audioUnlocked) Tone.Destination.mute = state.muted;
+        });
+
+        /* =====================================================================
+           13. REZULTATAI
+           ===================================================================== */
+
+        function showPodium() {
+            const ranked = [...state.teams].sort((a, b) => b.score - a.score);
+            const medals = ['🥇', '🥈', '🥉'];
+            podiumResults.innerHTML = ranked.map((team, i) => `
+                <div class="podium-row flex items-center gap-3 rounded-2xl px-4 py-3 border-2 ${i === 0 ? 'border-amber-400 bg-amber-400/10' : 'border-slate-700 bg-slate-800/50'}">
+                    <span class="text-2xl w-9 text-center">${medals[i] || `${i + 1}.`}</span>
+                    <span class="text-2xl">${team.emoji}</span>
+                    <span class="flex-1 font-semibold text-white">${escapeHtml(team.name)}</span>
+                    <span class="font-display font-bold text-xl ${team.score < 0 ? 'negative-score' : 'text-amber-300'}">${team.score} tšk.</span>
+                </div>
+            `).join('');
+
+            gameScreen.classList.add('hidden');
+            podiumScreen.classList.remove('hidden');
+        }
+
+        finishEarlyBtn.addEventListener('click', () => {
+            playSfx('click');
+            showPodium();
+        });
+
+        backToBoardBtn.addEventListener('click', () => {
+            podiumScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+        });
+
+        playAgainBtn.addEventListener('click', () => {
+            askConfirm(
+                'Žaisti iš naujo?',
+                'Visi dabartiniai taškai ir pažanga bus ištrinti, grįšime į komandų registraciją.',
+                () => {
+                    podiumScreen.classList.add('hidden');
+                    setupScreen.classList.remove('hidden');
+                }
+            );
+        });
+
+        resetGameBtn.addEventListener('click', () => {
+            askConfirm(
+                'Pradėti naują žaidimą?',
+                'Visi dabartiniai taškai ir pažanga bus ištrinti.',
+                () => {
+                    gameScreen.classList.add('hidden');
+                    setupScreen.classList.remove('hidden');
+                }
+            );
+        });
+
+        /* =====================================================================
+           14. PALEIDIMAS
+           ===================================================================== */
+
+        initSnow();
+    </script>
+</body>
+</html>
