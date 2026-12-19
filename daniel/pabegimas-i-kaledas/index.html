@@ -26,11 +26,6 @@
 
   .hud{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;
     padding:10px 0;background:linear-gradient(var(--bg),rgba(11,26,20,.85) 80%,transparent)}
-  .timer{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:10px 14px;font-weight:700;text-align:center;font-size:17px}
-  .timer b{color:var(--teal2);font-family:'Consolas',monospace;font-size:20px}
-  .timer.low{border-color:var(--bad);background:#2a1414}
-  .timer.low b{color:var(--bad)}
   .progress{background:var(--panel);border:1px solid var(--line);border-radius:12px;
     padding:10px 14px;font-weight:700;font-size:15px;white-space:nowrap}
   .progress b{color:var(--amber2)}
@@ -135,17 +130,16 @@
 <div class="wrap">
 
   <div class="hud" id="hud" style="display:none">
-    <div class="timer" id="timerBox">⏱ <b id="timerVal">60:00</b></div>
-    <div class="progress">🔓 <b id="progVal">0</b> / 20</div>
+    <div class="progress" style="flex:1">🔓 <b id="progVal">0</b> / 20</div>
   </div>
 
   <section class="intro" id="intro">
     <span class="badge">🎄 Kalėdų Stebuklo Operacija · Elfų Dirbtuvės</span>
     <h1>Pabėk į <span class="amber">Kalėdas</span></h1>
-    <div class="sub">Danieliaus olimpiadinis pabėgimo kambarys · 20 uždavinių · 6-7 klasė</div>
+    <div class="sub">Daniel olimpiadinis pabėgimo kambarys · 20 uždavinių · 6-7 klasė</div>
 
     <div class="story">
-      <p><span class="drop">Danieliau,</span> Kalėdų Senelio dirbtuvėse sugedo Kalėdų Stebuklo mechanizmas.
+      <p><span class="drop">Daniel,</span> Kalėdų Senelio dirbtuvėse sugedo Kalėdų Stebuklo mechanizmas.
       Gruodžio 24-osios vidurnaktį jis turi paleisti roges į kelionę, bet be teisingo kodo mechanizmas
       tyli, o rogės liks dirbtuvėje. Vyriausiasis Elfas paliko tau užrašą:</p>
       <p style="margin:12px 0 0"><i>„Mechanizmas turi 20 krumpliaračių. Kiekvienas pasisuka, kai
@@ -158,7 +152,7 @@
       <div class="rule"><b>🔩 20 krumpliaračių.</b> Atsirakina iš eilės, sprendžiant tikrus olimpiados uždavinius.</div>
       <div class="rule"><b>🔢 Kiekvienas</b> duoda po vieną Kalėdų Stebuklo kodo skaitmenį.</div>
       <div class="rule"><b>💡 Įstrigai?</b> Patarimas tik nukreipia, atsakymo nepasako, jį surandi pats.</div>
-      <div class="rule"><b>⏱ 60 minučių.</b> Kuo greičiau ir tiksliau, tuo aukštesnis elfo rangas.</div>
+      <div class="rule"><b>🎵 Garsas.</b> Teisingai — linksma melodija, klaidingai — liūdna gaidelė.</div>
     </div>
 
     <button class="primary" onclick="startGame()">▶ Pradėti kelionę į Kalėdas</button>
@@ -180,9 +174,8 @@
     <div class="em">🎅🛷</div>
     <h2>Kalėdos ateina!</h2>
     <p style="color:var(--muted);max-width:520px;margin:0 auto">Stebuklo mechanizmas suūžė, rogės
-      pakilo į naktinį dangų. Danieliau, tu išsprendei visus 20 olimpiados uždavinių ir paleidai Kalėdas laiku.</p>
+      pakilo į naktinį dangų. Daniel, tu išsprendei visus 20 olimpiados uždavinių ir paleidai Kalėdas.</p>
     <div class="stats">
-      <div class="stat"><div class="v" id="wTime">--:--</div><div class="k">Laikas</div></div>
       <div class="stat"><div class="v" id="wHints">0</div><div class="k">Patarimų</div></div>
       <div class="stat"><div class="v" id="wTries">0</div><div class="k">Klaidų</div></div>
     </div>
@@ -190,7 +183,7 @@
     <div style="margin-top:18px"><button class="ghost" onclick="location.reload()">↻ Iš naujo</button></div>
   </section>
 
-  <div class="foot">Mokytoja Violeta · Danieliaus olimpiadinis pabėgimo kambarys · atidaryk naršyklėje</div>
+  <div class="foot">Mokytoja Violeta · Daniel olimpiadinis pabėgimo kambarys · atidaryk naršyklėje</div>
 </div>
 <div class="sound-toggle" id="soundToggle" onclick="toggleSound()">🔊 Garsas įjungtas</div>
 
@@ -243,7 +236,6 @@ const STATIONS = [
 ];
 
 let current = 0, solved = 0, hintsUsed = 0, wrongTries = 0;
-let timeLeft = 60*60, timerId = null;
 let soundOn = true;
 let audioCtx = null;
 
@@ -329,17 +321,6 @@ function startGame(){
   document.getElementById('hud').style.display='flex';
   document.getElementById('stations').style.display='block';
   buildStations();
-  timerId = setInterval(tick, 1000);
-}
-
-function tick(){
-  timeLeft--;
-  const m = Math.floor(Math.max(timeLeft,0)/60), s = Math.max(timeLeft,0)%60;
-  const box = document.getElementById('timerBox');
-  document.getElementById('timerVal').textContent =
-    String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
-  if(timeLeft <= 180) box.classList.add('low');
-  if(timeLeft <= 0){ clearInterval(timerId); document.getElementById('timerVal').textContent="00:00"; }
 }
 
 function buildStations(){
@@ -426,7 +407,6 @@ function tryVault(){
   const real = STATIONS.map(s=>s.ans).join('');
   const fb = document.getElementById('vaultFb');
   if(code===real){
-    if(timerId) clearInterval(timerId);
     fb.className='fb ok'; fb.textContent='Mechanizmas užsiveda...';
     win();
   } else {
@@ -441,17 +421,12 @@ function win(){
   document.getElementById('vault').style.display='none';
   const w = document.getElementById('win');
   w.classList.add('show');
-  const used = 60*60 - timeLeft;
-  const m = Math.floor(used/60), s = used%60;
-  document.getElementById('wTime').textContent =
-    String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
   document.getElementById('wHints').textContent = hintsUsed;
   document.getElementById('wTries').textContent = wrongTries;
   let rank;
-  if(timeLeft>0 && hintsUsed===0 && wrongTries===0) rank="🏆 Aukso elfas (be patarimų ir klaidų!)";
-  else if(timeLeft>0 && hintsUsed<=4 && wrongTries<=6) rank="🥈 Patyręs Kalėdų elfas";
-  else if(timeLeft>0) rank="🥉 Vos spėjai — bet rogės pakilo!";
-  else rank="🔔 Pabaigei, nors laikrodis jau mušė vidurnaktį. Kitą kartą greičiau!";
+  if(hintsUsed===0 && wrongTries===0) rank="🏆 Aukso elfas (be patarimų ir klaidų!)";
+  else if(hintsUsed<=4 && wrongTries<=6) rank="🥈 Patyręs Kalėdų elfas";
+  else rank="🥉 Rogės pakilo — Kalėdos ateina!";
   document.getElementById('wRank').textContent = rank;
   playFanfare();
   snow();
