@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daniel pabėgimo kambarys · Pabėk į Kalėdas · Olimpiada 6-7 kl.</title>
+<style>
+  :root{
+    --bg:#0b1a14;--bg2:#0f2419;--panel:#143322;--panel2:#1a4029;
+    --ink:#eafaf0;--muted:#a9c9b7;--line:#2a5c3e;
+    --amber:#e2b33d;--amber2:#f5cf6e;--teal:#4fd18b;--teal2:#8bf0b8;
+    --red:#e2493d;--red2:#f08177;
+    --ok:#4fd18b;--bad:#e2493d;--shadow:0 18px 50px rgba(0,0,0,.5);
+    --math:'Cambria Math','Cambria',Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,Arial,sans-serif;color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 80% -10%,rgba(79,209,139,.12),transparent 60%),
+      radial-gradient(900px 500px at 0% 110%,rgba(226,179,61,.12),transparent 55%),
+      var(--bg);
+    min-height:100vh}
+  .wrap{max-width:820px;margin:0 auto;padding:20px 18px 60px}
+  .mono{font-family:'Consolas','Courier New',monospace}
+  .math{font-family:var(--math);font-size:1.18em;letter-spacing:.3px}
+
+  .hud{position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;
+    padding:10px 0;background:linear-gradient(var(--bg),rgba(11,26,20,.85) 80%,transparent)}
+  .timer{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:10px 14px;font-weight:700;text-align:center;font-size:17px}
+  .timer b{color:var(--teal2);font-family:'Consolas',monospace;font-size:20px}
+  .timer.low{border-color:var(--bad);background:#2a1414}
+  .timer.low b{color:var(--bad)}
+  .progress{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:10px 14px;font-weight:700;font-size:15px;white-space:nowrap}
+  .progress b{color:var(--amber2)}
+
+  .intro{background:linear-gradient(160deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:20px;padding:30px 26px;box-shadow:var(--shadow);
+    text-align:center;margin-top:10px}
+  .badge{display:inline-block;font-size:13px;letter-spacing:2px;text-transform:uppercase;
+    color:var(--amber2);border:1px solid var(--amber);border-radius:999px;padding:5px 14px;margin-bottom:16px}
+  .intro h1{margin:6px 0 4px;font-size:clamp(26px,5vw,40px);line-height:1.1}
+  .intro h1 .amber{color:var(--amber2)}
+  .intro .sub{color:var(--muted);font-size:15px;margin-bottom:20px}
+  .story{background:rgba(0,0,0,.22);border-left:3px solid var(--teal);border-radius:10px;
+    padding:16px 18px;text-align:left;font-size:16px;line-height:1.6;margin:0 auto 22px;max-width:640px}
+  .story .drop{color:var(--teal2);font-weight:700}
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:640px;margin:0 auto 22px;
+    text-align:left}
+  .rule{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;
+    padding:11px 13px;font-size:14px;color:var(--muted)}
+  .rule b{color:var(--ink)}
+
+  button{border:none;border-radius:12px;padding:14px 26px;font-size:17px;font-weight:800;
+    cursor:pointer;font-family:inherit;transition:transform .06s ease,filter .15s ease}
+  button:active{transform:translateY(1px)}
+  .primary{background:linear-gradient(180deg,var(--amber2),var(--amber));color:#3a2600}
+  .primary:hover{filter:brightness(1.06)}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--muted);
+    font-size:14px;padding:10px 16px;font-weight:600}
+  .ghost:hover{color:var(--ink);border-color:var(--teal)}
+
+  .station{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:20px;margin:14px 0;box-shadow:0 10px 30px rgba(0,0,0,.28);position:relative;overflow:hidden}
+  .station.locked{opacity:.55;filter:grayscale(.4)}
+  .station.solved{border-color:var(--ok);background:linear-gradient(160deg,#0f2c1d,var(--panel))}
+  .st-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .st-num{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;
+    font-weight:900;font-size:18px;background:var(--panel2);border:1px solid var(--line);color:var(--amber2)}
+  .station.solved .st-num{background:var(--ok);color:#06331b;border-color:var(--ok)}
+  .st-title{font-size:18px;font-weight:800}
+  .st-points{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .st-lock{font-size:22px}
+  .st-body{margin-top:10px}
+  .qtext{font-size:16px;line-height:1.55;margin:0 0 12px}
+  .answer-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .answer-row .lead{font-weight:800;color:var(--amber2);font-size:15px;font-family:var(--math)}
+  input.ans{width:120px;padding:12px;font-size:18px;text-align:center;border-radius:10px;
+    border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:'Consolas',monospace}
+  input.ans:focus{outline:none;border-color:var(--teal)}
+  input.ans:disabled{opacity:.7}
+  .unlock{background:var(--teal);color:#06331f;font-size:16px;padding:12px 20px;border-radius:10px}
+  .unlock:hover{filter:brightness(1.07)}
+  .fb{margin-top:12px;font-weight:700;min-height:22px;font-size:15px}
+  .fb.ok{color:var(--ok)}
+  .fb.bad{color:var(--bad)}
+  .hintbtn{margin-top:12px}
+  .hint{margin-top:10px;background:rgba(226,179,61,.10);border-left:3px solid var(--amber);
+    border-radius:8px;padding:11px 14px;font-size:14px;color:var(--amber2);display:none}
+  .hint.show{display:block}
+  .digit-reveal{display:flex;align-items:center;gap:12px;margin-top:14px;
+    background:rgba(79,209,139,.12);border:1px solid var(--ok);border-radius:10px;padding:12px 16px}
+  .digit-reveal .lbl{font-size:14px;color:var(--muted)}
+  .digit-reveal .dg{margin-left:auto;font-family:'Consolas',monospace;font-size:30px;font-weight:900;
+    color:var(--teal2);letter-spacing:2px}
+
+  .vault{background:linear-gradient(160deg,#241a14,#143322);border:2px solid var(--amber);
+    border-radius:18px;padding:26px;margin:20px 0;text-align:center;box-shadow:var(--shadow);display:none}
+  .vault.show{display:block;animation:pop .4s ease}
+  @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+  .vault h2{margin:0 0 6px;font-size:24px}
+  .vault .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .code-slots{display:flex;gap:6px;justify-content:center;margin:6px 0 4px;flex-wrap:wrap;max-width:560px;margin-left:auto;margin-right:auto}
+  .code-slots .hintdg{width:30px;height:40px;border-radius:8px;background:rgba(0,0,0,.3);
+    border:1px solid var(--line);display:grid;place-items:center;font-family:'Consolas',monospace;
+    font-size:17px;font-weight:900;color:var(--teal2)}
+  .vault input.code{width:min(460px,92%);padding:15px;font-size:22px;text-align:center;
+    letter-spacing:4px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);
+    color:var(--amber2);font-family:'Consolas',monospace;font-weight:900;margin:14px 0}
+  .vault input.code:focus{outline:none;border-color:var(--amber)}
+
+  .win{background:linear-gradient(160deg,#0f3527,#143322);border:2px solid var(--ok);
+    border-radius:20px;padding:34px 26px;text-align:center;box-shadow:var(--shadow);display:none;margin-top:16px}
+  .win.show{display:block;animation:pop .45s ease}
+  .win h2{font-size:clamp(26px,6vw,40px);margin:0 0 6px}
+  .win .em{font-size:60px;margin-bottom:6px}
+  .stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:20px 0}
+  .stat{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px;
+    padding:14px 20px;min-width:120px}
+  .stat .v{font-size:26px;font-weight:900;color:var(--teal2);font-family:'Consolas',monospace}
+  .stat .k{font-size:13px;color:var(--muted);margin-top:2px}
+  .rank{font-size:20px;font-weight:800;color:var(--amber2);margin:6px 0 2px}
+
+  .sound-toggle{position:fixed;right:14px;bottom:14px;z-index:70;background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;padding:10px 14px;font-size:14px;color:var(--muted)}
+
+  .foot{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+  .confetti{position:fixed;top:-10px;width:10px;height:14px;z-index:999;pointer-events:none;border-radius:2px}
+  @media(max-width:560px){.rules{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hud" id="hud" style="display:none">
+    <div class="timer" id="timerBox">⏱ <b id="timerVal">60:00</b></div>
+    <div class="progress">🔓 <b id="progVal">0</b> / 20</div>
+  </div>
+
+  <section class="intro" id="intro">
+    <span class="badge">🎄 Kalėdų Stebuklo Operacija · Elfų Dirbtuvės</span>
+    <h1>Pabėk į <span class="amber">Kalėdas</span></h1>
+    <div class="sub">Danieliaus olimpiadinis pabėgimo kambarys · 20 uždavinių · 6-7 klasė</div>
+
+    <div class="story">
+      <p><span class="drop">Danieliau,</span> Kalėdų Senelio dirbtuvėse sugedo Kalėdų Stebuklo mechanizmas.
+      Gruodžio 24-osios vidurnaktį jis turi paleisti roges į kelionę, bet be teisingo kodo mechanizmas
+      tyli, o rogės liks dirbtuvėje. Vyriausiasis Elfas paliko tau užrašą:</p>
+      <p style="margin:12px 0 0"><i>„Mechanizmas turi 20 krumpliaračių. Kiekvienas pasisuka, kai
+      išsprendi olimpiados uždavinį, ir atiduoda po vieną Kalėdų kodo skaitmenį. Surink visus 20,
+      įvesk juos iš eilės į Stebuklo seifą, ir rogės pakils į dangų prieš vidurnaktį."</i></p>
+      <p style="margin:12px 0 0">Spręsk iš eilės, ramiai ir tiksliai. Laikrodis Kūčių vakarą negailestingas.</p>
+    </div>
+
+    <div class="rules">
+      <div class="rule"><b>🔩 20 krumpliaračių.</b> Atsirakina iš eilės, sprendžiant tikrus olimpiados uždavinius.</div>
+      <div class="rule"><b>🔢 Kiekvienas</b> duoda po vieną Kalėdų Stebuklo kodo skaitmenį.</div>
+      <div class="rule"><b>💡 Įstrigai?</b> Patarimas tik nukreipia, atsakymo nepasako, jį surandi pats.</div>
+      <div class="rule"><b>⏱ 60 minučių.</b> Kuo greičiau ir tiksliau, tuo aukštesnis elfo rangas.</div>
+    </div>
+
+    <button class="primary" onclick="startGame()">▶ Pradėti kelionę į Kalėdas</button>
+  </section>
+
+  <div id="stations" style="display:none"></div>
+
+  <section class="vault" id="vault">
+    <h2>🎁 Kalėdų Stebuklo seifas</h2>
+    <div class="sub">Surinkti skaitmenys (iš eilės nuo 1 iki 20 užduoties):</div>
+    <div class="code-slots" id="codeSlots"></div>
+    <input class="code mono" id="codeInput" maxlength="20" inputmode="numeric"
+      placeholder="____________________" autocomplete="off">
+    <div class="fb" id="vaultFb"></div>
+    <div><button class="primary" onclick="tryVault()">🔔 Paleisti mechanizmą</button></div>
+  </section>
+
+  <section class="win" id="win">
+    <div class="em">🎅🛷</div>
+    <h2>Kalėdos ateina!</h2>
+    <p style="color:var(--muted);max-width:520px;margin:0 auto">Stebuklo mechanizmas suūžė, rogės
+      pakilo į naktinį dangų. Danieliau, tu išsprendei visus 20 olimpiados uždavinių ir paleidai Kalėdas laiku.</p>
+    <div class="stats">
+      <div class="stat"><div class="v" id="wTime">--:--</div><div class="k">Laikas</div></div>
+      <div class="stat"><div class="v" id="wHints">0</div><div class="k">Patarimų</div></div>
+      <div class="stat"><div class="v" id="wTries">0</div><div class="k">Klaidų</div></div>
+    </div>
+    <div class="rank" id="wRank"></div>
+    <div style="margin-top:18px"><button class="ghost" onclick="location.reload()">↻ Iš naujo</button></div>
+  </section>
+
+  <div class="foot">Mokytoja Violeta · Danieliaus olimpiadinis pabėgimo kambarys · atidaryk naršyklėje</div>
+</div>
+<div class="sound-toggle" id="soundToggle" onclick="toggleSound()">🔊 Garsas įjungtas</div>
+
+<script>
+/* Patarimai TIK nukreipia (metodas, pirmas žingsnis), atsakymo NEATSKLEIDŽIA. */
+const HINTS = [
+  "Per parą (dieną ir naktį) sraigė realiai pakyla tik truputį. Paskaičiuok, kiek metrų ji pakyla per vieną PARĄ, ir pagalvok, kada ji pasieks viršų DAR NESUSLYDUSI žemyn.",
+  "Dalijant rąstą į 6 dalis reikia ne 6, o mažiau pjūvių. Suskaičiuok, kiek pjūvių reikia 6 dalims, iš to rask vieno pjūvio trukmę, tada padaugink iš pjūvių skaičiaus, reikalingo 10 dalių.",
+  "Vidurkis × skaičių kiekis = suma. Rask penkių skaičių sumą, tada šešių skaičių sumą, o skirtumas ir bus šeštasis skaičius.",
+  "Pažymėk vaikų skaičių x. Abiem atvejais saldainių iš viso yra tiek pat: 5x + 7 lygu 7x − 9. Išspręsk šią lygtį.",
+  "Pažymėk ilgį a, plotį b. Naujas plotas lygus 1,2a · 0,8b. Palygink gautą koeficientą su pradiniu plotu (1·a·b).",
+  "Puslapiams 1–9 reikia 9 skaitmenų, puslapiams 10–99 — 180 skaitmenų. Kiek skaitmenų lieka triženkliams numeriams, ir kiek tai puslapių?",
+  "Patikrink abu atvejus: jei Anas melagis, ar jo teiginys „bent vienas iš mūsų melagis” gali būti teisingas? Prieštara parodys, kas iš tikrųjų yra Anas.",
+  "Keturių mažų stačiakampių perimetrų sumą sudaro didžiojo stačiakampio perimetras PLIUS abi pjūvio atkarpos, suskaičiuotos PO DU KARTUS.",
+  "Spręsk nuo galo: prieš perkant ledus Tomas turėjo (5 + 3) · 2 eurų. Prieš perkant knygą — pritaikyk tą pačią schemą dar kartą gautam skaičiui.",
+  "Pažymėk skaičių kaip 10a + b. Sudaryk lygtį (10b + a) − (10a + b) = 36 ir supaprastink — gausi ryšį tarp b ir a.",
+  "Lygiašonis trikampis turi du vienodus kampus prie pagrindo ir vieną kampą prie viršūnės. Išbandyk abu variantus: kada 4 kartus didesnis yra viršūnės kampas, ir kada — pagrindo kampas.",
+  "Abu laipsnius pavaizduok su bendru rodikliu 10: 2³⁰ = (2³)¹⁰, 3²⁰ = (3²)¹⁰. Tada palygink pagrindus 8 ir 9.",
+  "Naudok įtraukimo–atmetimo principą: suskaičiuok, kiek skaičių nuo 1 iki 100 dalijasi bent iš vieno iš 2, 3, 5, ir atimk iš 100.",
+  "Plaustas plaukia tik srovės greičiu. Srovės greitis — tai pusė katerio greičių pasroviui ir prieš srovę skirtumo.",
+  "Lyginis skaičius baigiasi 0 arba 2. Išnagrinėk abu atvejus atskirai (koks skaitmuo gali būti pirmas) ir sudėk variantų skaičius.",
+  "Pripilk 5 litrų indą, iš jo pripildyk 3 litrų indą, ištuštink 3 litrų indą, perpilk likusį vandenį į jį... tęsk šią schemą, kol gausi lygiai 4 litrus.",
+  "36 = 4 · 9. Skaičius turi dalytis ir iš 4 (pažiūrėk į dviejų paskutinių skaitmenų skaičių), ir iš 9 (skaitmenų suma).",
+  "Iš trijų iš eilės einančių skaičių bent vienas lyginis (dalijasi iš 2), o lygiai vienas dalijasi iš 3. Ką tai reiškia jų sandaugai?",
+  "Pažymėk mėlynų žaisliukų skaičių x. Raudonų bus 3x, žalių — 3x − 5. Sudėk visus tris reiškinius (mėlynus, raudonus, žalius) ir prilygink bendram skaičiui.",
+  "Spręsk nuo galo, kaip ir su Tomo pinigais: pirma rask, kiek saldainių buvo PRIEŠ antrąją dėžutę (jei po jos liko 4), tada — kiek buvo PRIEŠ pirmąją dėžutę.",
+];
+
+const STATIONS = [
+ { title:"❄️ 1. Sraigės kelias", pts:"3 tšk", q:"Sraigė ropoja iš 10 m gylio šulinio. Per dieną ji pakyla 3 m, o per naktį nuslysta 2 m žemyn. Kelintą dieną sraigė išlips iš šulinio? Įrašyk dienos numerį.", ans:8 },
+ { title:"🪵 2. Elfo pjūklas", pts:"3 tšk", q:"Rąstą supjaustyti į 6 dalis užtrunka 15 minučių. Kiek laiko užtruks tą patį rąstą supjaustyti į 10 dalių, jei kiekvienas pjūvis trunka vienodai? Suskaičiuok minučių skaičių ir įrašyk jo VIENETŲ skaitmenį (pvz., jei gautum 23 minutes, įrašytum 3).", ans:7 },
+ { title:"🎯 3. Dovanų vidurkis", pts:"3 tšk", q:"Penkių skaičių aritmetinis vidurkis lygus 12. Prirašius šeštą skaičių, visų šešių skaičių vidurkis tapo lygus 14. Koks yra šeštasis skaičius? Įrašyk jo vienetų skaitmenį.", ans:4 },
+ { title:"🍬 4. Saldainių mįslė", pts:"3 tšk", q:"Mokytoja dalija vaikams saldainius. Jei kiekvienam duotų po 5 saldainius, liktų 7 saldainiai, o jei po 7 — pritrūktų 9 saldainių. Kiek yra vaikų? Įrašyk vaikų skaičių.", ans:8 },
+ { title:"🎁 5. Dovanų dėžė", pts:"3 tšk", q:"Stačiakampio ilgis padidintas 20 %, o plotis sumažintas 20 %. Keliais procentais sumažėjo stačiakampio plotas? Įrašyk procentų skaičių (be % ženklo).", ans:4 },
+ { title:"📖 6. Kalėdinė knyga", pts:"3 tšk", q:"Knygos puslapiams sunumeruoti (pradedant nuo 1) panaudoti 357 skaitmenys. Kiek puslapių turi knyga? Įrašyk gauto skaičiaus vienetų skaitmenį.", ans:5 },
+ { title:"🧝 7. Riteris ir melagis", pts:"3 tšk", q:"Saloje gyvena riteriai, kurie visada sako tiesą, ir melagiai, kurie visada meluoja. Keliautojas sutiko du salos gyventojus — Aną ir Beną. Anas pasakė: „Bent vienas iš mūsų dviejų yra melagis.” Kas yra Anas, kas yra Benas? Įrašyk, KIEK iš jų dviejų yra melagiai (0, 1 ar 2).", ans:1 },
+ { title:"🎀 8. Keturi stačiakampiai", pts:"3 tšk", q:"Stačiakampio perimetras lygus 40 cm. Viena tiese, lygiagrečia jo ilgiui, ir viena tiese, lygiagrečia jo pločiui, stačiakampis padalytas į keturis mažesnius stačiakampius. Raskite šių keturių stačiakampių perimetrų sumą. Įrašyk gauto skaičiaus (cm) vienetų skaitmenį.", ans:0 },
+ { title:"💶 9. Tomo pinigai", pts:"4 tšk", q:"Tomas pusę savo pinigų ir dar 2 eurus išleido knygai. Paskui pusę likusių pinigų ir dar 3 eurus išleido ledams. Jam liko 5 eurai. Kiek pinigų Tomas turėjo iš pradžių? Įrašyk gauto skaičiaus (eurais) vienetų skaitmenį.", ans:6 },
+ { title:"🔢 10. Dviženklis skaičius", pts:"4 tšk", q:"Dviženklio skaičiaus skaitmenų suma lygi 10. Sukeitus jo skaitmenis vietomis, gaunamas skaičius, 36 didesnis už pradinį. Raskite pradinį skaičių. Įrašyk jo vienetų skaitmenį.", ans:7 },
+ { title:"🔺 11. Lygiašonis trikampis", pts:"4 tšk", q:"Lygiašonio trikampio vienas kampas yra 4 kartus didesnis už kitą. Raskite trikampio kampus — išnagrinėkite VISUS galimus atvejus. Įrašyk, KIEK skirtingų atvejų (kampų rinkinių) yra galimi.", ans:2 },
+ { title:"⚖️ 12. Kuris didesnis?", pts:"4 tšk", q:"Kuris skaičius didesnis: 2³⁰ ar 3²⁰? Jei didesnis yra 2³⁰, įrašyk 1; jei didesnis yra 3²⁰, įrašyk 2.", ans:2 },
+ { title:"🧮 13. Nesidalijantys skaičiai", pts:"4 tšk", q:"Kiek yra natūraliųjų skaičių nuo 1 iki 100, kurie nesidalija nei iš 2, nei iš 3, nei iš 5? Įrašyk gauto skaičiaus vienetų skaitmenį.", ans:6 },
+ { title:"⛴️ 14. Plaustas pasroviui", pts:"4 tšk", q:"Kateris atstumą tarp dviejų prieplaukų pasroviui nuplaukia per 3 valandas, o prieš srovę — per 5 valandas. Per kiek valandų šį atstumą nuplauks plaustas? Įrašyk gauto valandų skaičiaus vienetų skaitmenį.", ans:5 },
+ { title:"🔟 15. Lyginiai skaičiai", pts:"4 tšk", q:"Kiek lyginių keturženklių skaičių galima sudaryti iš skaitmenų 0, 1, 2, 3, jei kiekvieną skaitmenį reikia panaudoti lygiai vieną kartą? Įrašyk gauto skaičiaus vienetų skaitmenį.", ans:0 },
+ { title:"🪣 16. Elfo vandens indai", pts:"5 tšk", q:"Turime du tuščius indus — 3 litrų ir 5 litrų talpos — ir vandens čiaupą. Sugalvok, kaip, naudojantis tik šiais indais, į didesnįjį indą įpilti LYGIAI 4 litrus vandens. Kai surasi būdą, įrašyk, iš KIEK atskirų veiksmų (pylimų, perpylimų ar ištuštinimų) susideda tavo trumpiausias sprendimas.", ans:6 },
+ { title:"🔐 17. Dalumas iš 36", pts:"5 tšk", q:"Penkiaženklis skaičius 7a52b dalijasi iš 36 (a ir b — nežinomi skaitmenys). Kiek IŠ VISO tokių penkiaženklių skaičių yra?", ans:4 },
+ { title:"📐 18. Trys iš eilės", pts:"5 tšk", q:"Įrodyta, kad trijų iš eilės einančių natūraliųjų skaičių suma visada dalijasi iš 3. O iš kokio DIDŽIAUSIO skaičiaus visada dalijasi jų SANDAUGA?", ans:6 },
+ { title:"🎄 19. Eglutės žaisliukai", pts:"5 tšk", q:"Kalėdų eglutę puošia trijų spalvų žaisliukai. Mėlynų žaisliukų yra x. Raudonų žaisliukų — tris kartus daugiau nei mėlynų. Žalių žaisliukų — 5 mažiau nei raudonų. Iš viso ant eglutės kabo 51 žaisliukas. Sudaryk lygtį ir surask x (mėlynų žaisliukų skaičių).", ans:8 },
+ { title:"🎅 20. Elfo dovanų maišas", pts:"5 tšk", q:"Kalėdų Elfas ruošė dovanų maišą. Pusę visų savo saldainių ir dar 2 saldainius jis sudėjo į pirmąją dovanų dėžutę. Likusių saldainių pusę ir dar 3 saldainius sudėjo į antrąją dėžutę. Jam pačiam liko 4 saldainiai. Kiek saldainių elfas turėjo iš pradžių? Įrašyk gauto skaičiaus vienetų skaitmenį.", ans:2 },
+];
+
+let current = 0, solved = 0, hintsUsed = 0, wrongTries = 0;
+let timeLeft = 60*60, timerId = null;
+let soundOn = true;
+let audioCtx = null;
+
+function toggleSound(){
+  soundOn = !soundOn;
+  document.getElementById('soundToggle').textContent = soundOn ? '🔊 Garsas įjungtas' : '🔇 Garsas išjungtas';
+}
+
+function getAudioCtx(){
+  if(!audioCtx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function tone(ctx, freq, start, dur, type, peak){
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(peak, start + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(start); osc.stop(start + dur + 0.03);
+  return osc;
+}
+
+function playCorrectSound(){
+  if(!soundOn) return;
+  const ctx = getAudioCtx();
+  /* „Jingle bells, jingle bells” — trumpa linksma frazė */
+  const notes = [659.25,659.25,659.25, 659.25,659.25,659.25, 659.25,783.99,523.25,587.33,659.25];
+  let t = ctx.currentTime;
+  notes.forEach(freq=>{
+    const dur = 0.16;
+    tone(ctx, freq, t, dur, 'triangle', 0.22);
+    t += dur*0.92;
+  });
+}
+
+function playWrongSound(){
+  if(!soundOn) return;
+  const ctx = getAudioCtx();
+  /* Liūdna, besileidžianti „sad trombone” frazė */
+  const notes = [392.00,369.99,349.23,329.63];
+  let t = ctx.currentTime;
+  notes.forEach(freq=>{
+    const dur = 0.3;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.linearRampToValueAtTime(freq*0.9, t + dur);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(0.16, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + dur + 0.03);
+    t += dur*0.95;
+  });
+}
+
+function playFanfare(){
+  if(!soundOn) return;
+  const ctx = getAudioCtx();
+  const phrase = [659.25,659.25,659.25, 659.25,659.25,659.25, 659.25,783.99,523.25,587.33,659.25];
+  let t = ctx.currentTime;
+  for(let rep=0; rep<2; rep++){
+    phrase.forEach(freq=>{
+      const dur = rep===1 ? 0.22 : 0.15;
+      tone(ctx, freq, t, dur, 'triangle', 0.26);
+      t += dur*0.9;
+    });
+    t += 0.08;
+  }
+}
+
+function startGame(){
+  document.getElementById('intro').style.display='none';
+  document.getElementById('hud').style.display='flex';
+  document.getElementById('stations').style.display='block';
+  buildStations();
+  timerId = setInterval(tick, 1000);
+}
+
+function tick(){
+  timeLeft--;
+  const m = Math.floor(Math.max(timeLeft,0)/60), s = Math.max(timeLeft,0)%60;
+  const box = document.getElementById('timerBox');
+  document.getElementById('timerVal').textContent =
+    String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  if(timeLeft <= 180) box.classList.add('low');
+  if(timeLeft <= 0){ clearInterval(timerId); document.getElementById('timerVal').textContent="00:00"; }
+}
+
+function buildStations(){
+  const host = document.getElementById('stations');
+  host.innerHTML = STATIONS.map((st,i)=>{
+    const locked = i>0;
+    return `
+    <section class="station ${locked?'locked':''}" id="st${i}">
+      <div class="st-head">
+        <div class="st-num">${i+1}</div>
+        <div class="st-title">${st.title}</div>
+        <div class="st-points">${st.pts}</div>
+        <div class="st-lock" id="lock${i}">${locked?'🔒':'🔓'}</div>
+      </div>
+      <div class="st-body" id="body${i}" ${locked?'style="display:none"':''}>
+        <p class="qtext">${st.q}</p>
+        <div class="answer-row">
+          <span class="lead">Atsakymas:</span>
+          <input class="ans mono" id="in${i}" inputmode="numeric" autocomplete="off"
+            placeholder="?" onkeydown="if(event.key==='Enter')check(${i})">
+          <button class="unlock" onclick="check(${i})">Atrakinti 🔓</button>
+        </div>
+        <div class="fb" id="fb${i}"></div>
+        <button class="ghost hintbtn" onclick="showHint(${i})">💡 Patarimas</button>
+        <div class="hint" id="hint${i}">${HINTS[i]}</div>
+        <div class="digit-reveal" id="dig${i}" style="display:none">
+          <span class="lbl">Šio krumpliaračio Kalėdų kodo skaitmuo:</span>
+          <span class="dg" id="dgv${i}"></span>
+        </div>
+      </div>
+    </section>`;
+  }).join('');
+}
+
+function showHint(i){
+  const h = document.getElementById('hint'+i);
+  if(!h.classList.contains('show')){ h.classList.add('show'); hintsUsed++; }
+}
+
+function check(i){
+  if(i!==current) return;
+  const raw = document.getElementById('in'+i).value.trim().replace(',','.');
+  const fb = document.getElementById('fb'+i);
+  if(raw===''){ fb.className='fb bad'; fb.textContent='Įrašyk atsakymą.'; return; }
+  if(Number(raw)===STATIONS[i].ans){
+    playCorrectSound();
+    const card = document.getElementById('st'+i);
+    card.classList.remove('locked'); card.classList.add('solved');
+    document.getElementById('lock'+i).textContent='✅';
+    document.getElementById('in'+i).disabled=true;
+    fb.className='fb ok'; fb.textContent='Teisingai! Krumpliaratis pasisuko.';
+    const dig = document.getElementById('dig'+i);
+    dig.style.display='flex';
+    document.getElementById('dgv'+i).textContent = STATIONS[i].ans;
+    solved++; current++;
+    document.getElementById('progVal').textContent = solved;
+    if(i+1 < STATIONS.length){
+      const next = document.getElementById('st'+(i+1));
+      next.classList.remove('locked');
+      document.getElementById('lock'+(i+1)).textContent='🔓';
+      document.getElementById('body'+(i+1)).style.display='block';
+      next.scrollIntoView({behavior:'smooth',block:'center'});
+      document.getElementById('in'+(i+1)).focus();
+    } else { openVault(); }
+  } else {
+    playWrongSound();
+    wrongTries++;
+    fb.className='fb bad';
+    fb.textContent='Ne tas skaičius. Perskaičiuok arba spausk patarimą. (Bandymų: '+wrongTries+')';
+  }
+}
+
+function openVault(){
+  const v = document.getElementById('vault');
+  v.classList.add('show');
+  document.getElementById('codeSlots').innerHTML =
+    STATIONS.map(s=>`<div class="hintdg">${s.ans}</div>`).join('');
+  v.scrollIntoView({behavior:'smooth',block:'center'});
+  document.getElementById('codeInput').focus();
+}
+
+function tryVault(){
+  const code = document.getElementById('codeInput').value.trim();
+  const real = STATIONS.map(s=>s.ans).join('');
+  const fb = document.getElementById('vaultFb');
+  if(code===real){
+    if(timerId) clearInterval(timerId);
+    fb.className='fb ok'; fb.textContent='Mechanizmas užsiveda...';
+    win();
+  } else {
+    playWrongSound();
+    fb.className='fb bad';
+    fb.textContent='Kodas neteisingas. Surink skaitmenis iš eilės nuo 1 iki 20 krumpliaračio.';
+  }
+}
+
+function win(){
+  document.getElementById('vault').classList.remove('show');
+  document.getElementById('vault').style.display='none';
+  const w = document.getElementById('win');
+  w.classList.add('show');
+  const used = 60*60 - timeLeft;
+  const m = Math.floor(used/60), s = used%60;
+  document.getElementById('wTime').textContent =
+    String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  document.getElementById('wHints').textContent = hintsUsed;
+  document.getElementById('wTries').textContent = wrongTries;
+  let rank;
+  if(timeLeft>0 && hintsUsed===0 && wrongTries===0) rank="🏆 Aukso elfas (be patarimų ir klaidų!)";
+  else if(timeLeft>0 && hintsUsed<=4 && wrongTries<=6) rank="🥈 Patyręs Kalėdų elfas";
+  else if(timeLeft>0) rank="🥉 Vos spėjai — bet rogės pakilo!";
+  else rank="🔔 Pabaigei, nors laikrodis jau mušė vidurnaktį. Kitą kartą greičiau!";
+  document.getElementById('wRank').textContent = rank;
+  playFanfare();
+  snow();
+  w.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function snow(){
+  const colors=['#e2493d','#4fd18b','#e2b33d','#ffffff','#f5cf6e'];
+  for(let i=0;i<90;i++){
+    const c=document.createElement('div');
+    c.className='confetti';
+    c.style.left=(Math.random()*100)+'vw';
+    c.style.background=colors[i%colors.length];
+    c.style.transform='rotate('+(Math.random()*360)+'deg)';
+    const dur=2.4+Math.random()*2;
+    c.style.transition='top '+dur+'s linear, opacity '+dur+'s linear';
+    document.body.appendChild(c);
+    requestAnimationFrame(()=>{ c.style.top='105vh'; c.style.opacity='0'; });
+    setTimeout(()=>c.remove(), dur*1000+200);
+  }
+}
+</script>
+</body>
+</html>
