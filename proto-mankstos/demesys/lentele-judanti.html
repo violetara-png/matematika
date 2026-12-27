@@ -81,15 +81,15 @@
     </label>
     <label>Vietų keitimas
       <select id="interval">
-        <option value="6000">Lėtas</option>
-        <option value="4000" selected>Vidutinis</option>
-        <option value="2400">Greitas</option>
+        <option value="11000">Labai lėtas</option>
+        <option value="8000" selected>Lėtas</option>
+        <option value="5000">Vidutinis</option>
         <option value="0">Nejudantys</option>
       </select>
     </label>
   </div>
   <div class="howto">
-    <b>Kaip žaisti:</b> skaičiai nuo 1 iki N išbarstyti lentelėje ir <b>patys keičiasi vietomis</b>.
+    <b>Kaip žaisti:</b> skaičiai nuo 1 iki N išbarstyti lentelėje. Kas kelias sekundes <b>dalis jų</b> (ne visi) sukeičia vietas.
     Spragtelėk juos didėjimo tvarka (1, 2, 3...) kuo greičiau — sek akimis, ne pirštu.
     „Pauzė“ sustabdo judėjimą ir laikmatį, „Nejudantys“ išjungia vietų keitimą visai (klasikinis variantas).
   </div>
@@ -110,11 +110,11 @@ const soundBtn = document.getElementById('soundBtn');
 const countSel = document.getElementById('count');
 const intervalSel = document.getElementById('interval');
 
-const MOVE_DURATION = 900;
+const MOVE_DURATION = 1400;
 let tiles = [], n = 40, cols = 8, rows = 5, nextNumber = 1;
 let elapsed = 0, motionClock = 0, last = 0;
 let running = false, started = false, finished = false;
-let moving = false, moveElapsed = 0;
+let moving = false, moveElapsed = 0, movers = [];
 let soundOn = true;
 let bestMap = {};
 try{ bestMap = JSON.parse(localStorage.getItem('sultesLenteleJudantiBest') || '{}'); }catch(e){ bestMap = {}; }
@@ -237,15 +237,19 @@ function reset(){
 }
 
 function exchange(){
-  const old = tiles.map(t => ({ x: t.x, y: t.y }));
-  const indices = shuffle(Array.from({length: n}, (_, i) => i));
-  const shift = 1 + Math.floor(Math.random() * (n - 1));
-  indices.forEach((index, k) => {
-    const t = tiles[index];
-    t.fromX = t.x; t.fromY = t.y;
-    const dest = old[indices[(k + shift) % n]];
-    t.toX = dest.x; t.toY = dest.y;
-  });
+  const notFound = tiles.filter(t => !t.el.classList.contains('found'));
+  let poolSize = Math.max(2, Math.round(notFound.length * 0.3));
+  poolSize -= poolSize % 2;
+  if(poolSize < 2) return;
+  const chosen = shuffle([...notFound]).slice(0, poolSize);
+  for(let k = 0; k < chosen.length; k += 2){
+    const a = chosen[k], b = chosen[k + 1];
+    a.fromX = a.x; a.fromY = a.y;
+    b.fromX = b.x; b.fromY = b.y;
+    a.toX = b.fromX; a.toY = b.fromY;
+    b.toX = a.fromX; b.toY = a.fromY;
+  }
+  movers = chosen;
   moving = true;
   moveElapsed = 0;
 }
@@ -258,11 +262,11 @@ function tick(dt){
   if(moving){
     moveElapsed = Math.min(MOVE_DURATION, moveElapsed + dt);
     const z = moveElapsed / MOVE_DURATION, ease = z * z * (3 - 2 * z);
-    for(const t of tiles){
+    for(const t of movers){
       t.x = t.fromX + (t.toX - t.fromX) * ease;
       t.y = t.fromY + (t.toY - t.fromY) * ease;
     }
-    if(moveElapsed === MOVE_DURATION) moving = false;
+    if(moveElapsed === MOVE_DURATION){ moving = false; movers = []; }
     draw();
   }else if(every > 0){
     motionClock += dt;

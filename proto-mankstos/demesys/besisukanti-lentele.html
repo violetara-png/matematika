@@ -35,7 +35,7 @@
   .num{cursor:pointer; outline:none}
   .num circle{fill:var(--card); stroke:#d8dee6; stroke-width:2; transition:fill .15s, stroke .15s}
   .num:hover circle, .num:focus circle{stroke:var(--accent2); fill:#eef4fb}
-  .num text{font:700 19px 'Segoe UI',system-ui,sans-serif; fill:var(--ink); text-anchor:middle; dominant-baseline:central; pointer-events:none}
+  .num text{font:700 23px 'Segoe UI',system-ui,sans-serif; fill:var(--ink); text-anchor:middle; dominant-baseline:central; pointer-events:none}
   .num.found{cursor:default}
   .num.found circle{fill:#dcfce7; stroke:var(--ok)}
   .num.found text{fill:#86a893}
@@ -221,7 +221,7 @@ function buildBoard(){
     for(let j = 0; j < count; j++){
       const value = nums[idx++];
       const g = el('g', {class:'num', tabindex:'0', 'aria-label':'Skaičius ' + value});
-      g.append(el('circle', {r:23}));
+      g.append(el('circle', {r:26}));
       const text = el('text', {});
       text.textContent = value;
       g.append(text);
@@ -331,6 +331,7 @@ function handlePick(item){
     item.node.classList.remove('bad');
     void item.node.getBBox();
     item.node.classList.add('bad');
+    setMsg('Dabar ieškok skaičiaus ' + nextNumber + '.', 'bad');
     setTimeout(() => item.node.classList.remove('bad'), 250);
   }
 }
