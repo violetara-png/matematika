@@ -36,6 +36,11 @@
   .num circle{fill:var(--card); stroke:#d8dee6; stroke-width:2; transition:fill .15s, stroke .15s}
   .num:hover circle, .num:focus circle{stroke:var(--accent2); fill:#eef4fb}
   .num text{font:700 23px 'Segoe UI',system-ui,sans-serif; fill:var(--ink); text-anchor:middle; dominant-baseline:central; pointer-events:none}
+  .num.c1 circle{fill:#fde68a; stroke:#eab308}
+  .num.c2 circle{fill:#bfdbfe; stroke:#60a5fa}
+  .num.c3 circle{fill:#bbf7d0; stroke:#4ade80}
+  .num.c4 circle{fill:#fecaca; stroke:#f87171}
+  .num.c5 circle{fill:#e9d5ff; stroke:#c084fc}
   .num.found{cursor:default}
   .num.found circle{fill:#dcfce7; stroke:var(--ok)}
   .num.found text{fill:#86a893}
@@ -76,6 +81,12 @@
       <input id="speed" type="range" min="0" max="3" step="0.25" value="1">
       <output id="speedValue">1×</output>
     </label>
+    <label>Spalva
+      <select id="colorSel">
+        <option value="white" selected>Balti</option>
+        <option value="colored">Spalvoti</option>
+      </select>
+    </label>
   </div>
   <div class="board"><svg id="rings" viewBox="0 0 640 640" aria-label="Skaičiai besisukančiuose žieduose"></svg></div>
   <div class="controls">
@@ -105,6 +116,8 @@ const startBtn = document.getElementById('startBtn');
 const pauseBtn = document.getElementById('pauseBtn');
 const resetBtn = document.getElementById('resetBtn');
 const soundBtn = document.getElementById('soundBtn');
+const colorSel = document.getElementById('colorSel');
+const PALETTE = ['c1', 'c2', 'c3', 'c4', 'c5'];
 
 const RADII = [74, 143, 212, 282];
 const RING_SPEED = [0.17, -0.13, 0.10, -0.075];
@@ -220,7 +233,8 @@ function buildBoard(){
     svg.append(el('circle', {cx:320, cy:320, r:RADII[ring], fill:'none', stroke:'#e1dbcf', 'stroke-width':1.5}));
     for(let j = 0; j < count; j++){
       const value = nums[idx++];
-      const g = el('g', {class:'num', tabindex:'0', 'aria-label':'Skaičius ' + value});
+      const cls = 'num' + (colorSel.value === 'colored' ? ' ' + PALETTE[Math.floor(Math.random() * PALETTE.length)] : '');
+      const g = el('g', {class:cls, tabindex:'0', 'aria-label':'Skaičius ' + value});
       g.append(el('circle', {r:26}));
       const text = el('text', {});
       text.textContent = value;
@@ -268,7 +282,7 @@ function stopStopwatch(){
 
 function startGame(){
   unlockAudio();
-  if(!started){
+  if(!started || finished){
     started = true;
     buildBoard();
     nextNumber = 1;
@@ -341,6 +355,7 @@ pauseBtn.onclick = pause;
 resetBtn.onclick = fullReset;
 soundBtn.onclick = toggleSound;
 countSel.onchange = fullReset;
+colorSel.onchange = fullReset;
 speedInput.oninput = () => { speedValue.textContent = speedInput.value + '×'; };
 
 document.addEventListener('visibilitychange', () => { if(document.hidden && running) pause(); });
