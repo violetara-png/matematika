@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Besisukanti Šultės lentelė · Proto mankšta</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2937; --accent:#1f4e79;
+    --accent2:#2b6cb0; --ok:#15803d; --bad:#b91c1c; --muted:#6b7280;
+    --shadow:0 10px 30px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:'Segoe UI',system-ui,Arial,sans-serif; background:var(--bg);
+    color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center}
+  header{width:100%; background:var(--accent); color:#fff; padding:16px 20px; text-align:center}
+  header h1{margin:0; font-size:clamp(18px,2.6vw,26px); font-weight:700}
+  header p{margin:4px 0 0; opacity:.85; font-size:14px}
+  .grizti{display:inline-block; margin:0 0 8px; color:#fff; opacity:.85; font-size:13px; text-decoration:none}
+  .grizti:hover{opacity:1; text-decoration:underline}
+  .wrap{width:100%; max-width:440px; padding:16px; flex:1; display:flex; flex-direction:column; align-items:center}
+  .stats{display:flex; gap:10px; justify-content:center; margin:16px 0; flex-wrap:wrap}
+  .stat{background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:10px 18px; text-align:center; min-width:100px}
+  .stat .num{font-size:24px; font-weight:700; color:var(--accent2); font-variant-numeric:tabular-nums}
+  .stat .lbl{font-size:13px; color:var(--muted)}
+  .msg{min-height:28px; font-size:17px; font-weight:600; text-align:center; margin-bottom:6px}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)} .msg.info{color:var(--muted)}
+  .settings{display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin:0 0 10px; font-size:14px; color:var(--ink)}
+  .settings label{display:flex; align-items:center; gap:8px}
+  .settings select{font:inherit; border:1px solid #d8dee6; border-radius:8px; padding:6px 10px; background:#fff; color:var(--ink)}
+  .settings input[type=range]{accent-color:var(--accent2); width:110px}
+  .board{position:relative; width:100%; max-width:400px; margin:4px 0 20px; background:var(--card);
+    border-radius:20px; box-shadow:var(--shadow); padding:14px}
+  .board svg{display:block; width:100%; height:auto; touch-action:manipulation; user-select:none}
+  .num{cursor:pointer; outline:none}
+  .num circle{fill:var(--card); stroke:#d8dee6; stroke-width:2; transition:fill .15s, stroke .15s}
+  .num:hover circle, .num:focus circle{stroke:var(--accent2); fill:#eef4fb}
+  .num text{font:700 19px 'Segoe UI',system-ui,sans-serif; fill:var(--ink); text-anchor:middle; dominant-baseline:central; pointer-events:none}
+  .num.found{cursor:default}
+  .num.found circle{fill:#dcfce7; stroke:var(--ok)}
+  .num.found text{fill:#86a893}
+  .num.bad circle{fill:#fee2e2; stroke:var(--bad)}
+  .controls{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:10px}
+  button.ctrl{border:none; background:#fff; color:var(--ink); padding:12px 20px; border-radius:12px;
+    font-size:16px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.08); font-weight:600}
+  button.ctrl:hover{background:#eef2f7}
+  button.ctrl:disabled{opacity:.45; cursor:default}
+  button.primary{background:var(--accent2); color:#fff}
+  .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
+  .howto b{color:var(--accent)}
+  footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="grizti" href="./">← Dėmesys ir pastabumas</a>
+  <h1>🌀 Besisukanti Šultės lentelė</h1>
+  <p>Surask skaičius nuo 1 iki N iš eilės, kol žiedai sukasi aplink</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="num" id="next">–</div><div class="lbl">Ieškok</div></div>
+    <div class="stat"><div class="num" id="time">00:00.0</div><div class="lbl">Laikas</div></div>
+    <div class="stat"><div class="num" id="best">–</div><div class="lbl">Rekordas</div></div>
+  </div>
+  <div class="msg info" id="msg">Paspausk „Pradėti“</div>
+  <div class="settings">
+    <label>Skaičiai
+      <select id="count">
+        <option value="25">25</option>
+        <option value="40" selected>40</option>
+        <option value="60">60</option>
+      </select>
+    </label>
+    <label>Greitis
+      <input id="speed" type="range" min="0" max="3" step="0.25" value="1">
+      <output id="speedValue">1×</output>
+    </label>
+  </div>
+  <div class="board"><svg id="rings" viewBox="0 0 640 640" aria-label="Skaičiai besisukančiuose žieduose"></svg></div>
+  <div class="controls">
+    <button class="ctrl primary" id="startBtn">▶ Pradėti</button>
+    <button class="ctrl" id="pauseBtn" disabled>⏸ Pauzė</button>
+    <button class="ctrl" id="resetBtn">↻ Iš naujo</button>
+    <button class="ctrl" id="soundBtn">🔊 Garsas</button>
+  </div>
+  <div class="howto">
+    <b>Kaip žaisti:</b> skaičiai nuo 1 iki N sudėlioti keturiuose žieduose. Žiedai sukasi skirtingomis kryptimis ir greičiais, bet patys skaičiai lieka statūs.
+    Spragtelėk juos didėjimo tvarka (1, 2, 3...) kuo greičiau. Klaidingas spustelėjimas tiesiog nesiskaito, pralaimėjimo nėra, tik laikas.
+    „Pauzė“ sustabdo ir laikrodį, ir sukimąsi.
+  </div>
+</div>
+<footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('rings');
+const nextEl = document.getElementById('next');
+const timeEl = document.getElementById('time');
+const bestEl = document.getElementById('best');
+const msgEl = document.getElementById('msg');
+const countSel = document.getElementById('count');
+const speedInput = document.getElementById('speed');
+const speedValue = document.getElementById('speedValue');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+const soundBtn = document.getElementById('soundBtn');
+
+const RADII = [74, 143, 212, 282];
+const RING_SPEED = [0.17, -0.13, 0.10, -0.075];
+
+let running = false, started = false, finished = false, accepting = false;
+let soundOn = true;
+let n = Number(countSel.value);
+let nextNumber = 1;
+let items = [];
+let angles = [0, 0, 0, 0];
+let last = 0;
+let startTime = 0, elapsed = 0, tickHandle = null;
+let bests = JSON.parse(localStorage.getItem('besisukantiLenteleBest') || '{}');
+
+function el(tag, attrs){
+  const node = document.createElementNS(NS, tag);
+  for(const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  return node;
+}
+
+function shuffle(arr){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function format(ms){
+  const t = ms / 1000, mins = Math.floor(t / 60), secs = Math.floor(t % 60), tenths = Math.floor((ms % 1000) / 100);
+  return `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}.${tenths}`;
+}
+
+function showBest(){
+  const b = bests[n];
+  bestEl.textContent = b ? b.toFixed(1) + 's' : '–';
+}
+
+let audioCtx = null;
+function unlockAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  const buf = audioCtx.createBuffer(1, 1, 22050);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  src.connect(audioCtx.destination);
+  src.start(0);
+}
+function beep(freq){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.16);
+}
+function errorBeep(){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = 160;
+  gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+}
+function winBeep(){
+  if(!soundOn || !audioCtx) return;
+  [520, 660, 780].forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    const t = audioCtx.currentTime + i * 0.09;
+    gain.gain.setValueAtTime(0.22, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.22);
+  });
+}
+function toggleSound(){
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊 Garsas' : '🔇 Garsas';
+  if(soundOn) unlockAudio();
+}
+
+function setMsg(text, cls){
+  msgEl.textContent = text;
+  msgEl.className = 'msg ' + (cls || 'info');
+}
+
+function layout(){
+  for(const item of items){
+    const a = item.base + angles[item.ring];
+    item.node.setAttribute('transform', `translate(${320 + Math.cos(a) * item.radius} ${320 + Math.sin(a) * item.radius})`);
+  }
+}
+
+function buildBoard(){
+  n = Number(countSel.value);
+  angles = [0, 0, 0, 0];
+  items = [];
+  svg.replaceChildren();
+  const counts = n === 25 ? [4, 5, 7, 9] : n === 40 ? [6, 8, 12, 14] : [8, 12, 18, 22];
+  const nums = shuffle(Array.from({length: n}, (_, i) => i + 1));
+  let idx = 0;
+  svg.append(el('circle', {cx:320, cy:320, r:313, fill:'none', stroke:'#2b6cb0', 'stroke-width':2}));
+  counts.forEach((count, ring) => {
+    svg.append(el('circle', {cx:320, cy:320, r:RADII[ring], fill:'none', stroke:'#e1dbcf', 'stroke-width':1.5}));
+    for(let j = 0; j < count; j++){
+      const value = nums[idx++];
+      const g = el('g', {class:'num', tabindex:'0', 'aria-label':'Skaičius ' + value});
+      g.append(el('circle', {r:23}));
+      const text = el('text', {});
+      text.textContent = value;
+      g.append(text);
+      svg.append(g);
+      const item = {node:g, value, ring, radius:RADII[ring], base: j / count * Math.PI * 2 - Math.PI / 2};
+      items.push(item);
+      g.addEventListener('click', () => handlePick(item));
+      g.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); handlePick(item); } });
+    }
+  });
+  layout();
+}
+
+function resetState(){
+  running = false; started = false; finished = false; accepting = false;
+  nextNumber = 1;
+  nextEl.textContent = '–';
+  elapsed = 0;
+  timeEl.textContent = '00:00.0';
+  setMsg('Paspausk „Pradėti“', 'info');
+  startBtn.textContent = '▶ Pradėti';
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+  pauseBtn.textContent = '⏸ Pauzė';
+  showBest();
+}
+
+function fullReset(){
+  stopStopwatch();
+  buildBoard();
+  resetState();
+}
+
+function startStopwatch(){
+  startTime = performance.now() - elapsed;
+  tickHandle = setInterval(() => {
+    elapsed = performance.now() - startTime;
+    timeEl.textContent = format(elapsed);
+  }, 100);
+}
+function stopStopwatch(){
+  if(tickHandle){ clearInterval(tickHandle); tickHandle = null; }
+}
+
+function startGame(){
+  unlockAudio();
+  if(!started){
+    started = true;
+    buildBoard();
+    nextNumber = 1;
+    nextEl.textContent = nextNumber;
+    elapsed = 0;
+  }
+  running = true;
+  accepting = true;
+  finished = false;
+  startBtn.disabled = true;
+  pauseBtn.disabled = false;
+  pauseBtn.textContent = '⏸ Pauzė';
+  setMsg('Ieškok skaičiaus ' + nextNumber + '.', 'info');
+  startStopwatch();
+}
+
+function pause(){
+  if(!started || finished) return;
+  running = !running;
+  accepting = running;
+  if(running){
+    startStopwatch();
+    pauseBtn.textContent = '⏸ Pauzė';
+    setMsg('Ieškok skaičiaus ' + nextNumber + '.', 'info');
+  }else{
+    stopStopwatch();
+    pauseBtn.textContent = '▶ Tęsti';
+    setMsg('Pauzė — laikas ir žiedai sustabdyti.', 'info');
+  }
+}
+
+function handlePick(item){
+  if(!accepting) return;
+  if(item.node.classList.contains('found')) return;
+  if(item.value === nextNumber){
+    beep(300 + nextNumber * 6);
+    item.node.classList.add('found');
+    item.node.setAttribute('aria-disabled', 'true');
+    nextNumber++;
+    if(nextNumber > n){
+      running = false; accepting = false; finished = true;
+      stopStopwatch();
+      winBeep();
+      const sec = elapsed / 1000;
+      if(!bests[n] || sec < bests[n]){
+        bests[n] = sec;
+        localStorage.setItem('besisukantiLenteleBest', JSON.stringify(bests));
+      }
+      showBest();
+      nextEl.textContent = '✓';
+      startBtn.disabled = false;
+      startBtn.textContent = '▶ Iš naujo';
+      pauseBtn.disabled = true;
+      setMsg('Puiku! Visi skaičiai surasti. Tavo laikas: ' + format(elapsed), 'ok');
+    }else{
+      nextEl.textContent = nextNumber;
+    }
+  }else{
+    errorBeep();
+    item.node.classList.remove('bad');
+    void item.node.getBBox();
+    item.node.classList.add('bad');
+    setTimeout(() => item.node.classList.remove('bad'), 250);
+  }
+}
+
+startBtn.onclick = startGame;
+pauseBtn.onclick = pause;
+resetBtn.onclick = fullReset;
+soundBtn.onclick = toggleSound;
+countSel.onchange = fullReset;
+speedInput.oninput = () => { speedValue.textContent = speedInput.value + '×'; };
+
+document.addEventListener('visibilitychange', () => { if(document.hidden && running) pause(); });
+
+function frame(now){
+  const dt = Math.max(0, now - last);
+  if(running){
+    const speed = Number(speedInput.value);
+    angles = angles.map((a, i) => a + dt / 1000 * speed * RING_SPEED[i]);
+    layout();
+  }
+  last = now;
+  requestAnimationFrame(frame);
+}
+
+buildBoard();
+resetState();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Šultės lentelė · judantys langeliai · Proto mankšta</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2937; --accent:#1f4e79;
+    --accent2:#2b6cb0; --ok:#15803d; --bad:#b91c1c; --muted:#6b7280;
+    --shadow:0 10px 30px rgba(0,0,0,.12); --linija:#d8dee6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:'Segoe UI',system-ui,Arial,sans-serif; background:var(--bg);
+    color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center}
+  header{width:100%; background:var(--accent); color:#fff; padding:16px 20px; text-align:center}
+  header h1{margin:0; font-size:clamp(18px,2.6vw,26px); font-weight:700}
+  header p{margin:4px 0 0; opacity:.85; font-size:14px}
+  .grizti{display:inline-block; margin:0 0 8px; color:#fff; opacity:.85; font-size:13px; text-decoration:none}
+  .grizti:hover{opacity:1; text-decoration:underline}
+  .wrap{width:100%; max-width:440px; padding:16px; flex:1; display:flex; flex-direction:column; align-items:center}
+  .stats{display:flex; gap:10px; justify-content:center; margin:16px 0; flex-wrap:wrap}
+  .stat{background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:10px 18px; text-align:center; min-width:100px}
+  .stat .num{font-size:24px; font-weight:700; color:var(--accent2); font-variant-numeric:tabular-nums}
+  .stat .lbl{font-size:13px; color:var(--muted)}
+  .msg{min-height:28px; font-size:17px; font-weight:600; text-align:center; margin-bottom:6px}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)} .msg.info{color:var(--muted)}
+  .progress{height:6px; border-radius:5px; background:#e2e8f0; margin:2px 0 14px; width:100%; max-width:400px; overflow:hidden}
+  .progress-bar{height:100%; width:0; background:var(--accent2); transition:width .25s}
+  .board{position:relative; width:100%; max-width:400px; aspect-ratio:1/1.08; margin:0 0 16px;
+    border:2px solid var(--linija); border-radius:16px; background:#eef1f5; overflow:hidden}
+  .tile{position:absolute; padding:0; border:2px solid var(--linija); border-radius:10px; cursor:pointer;
+    font-size:clamp(14px,3.6vw,20px); font-weight:700; display:flex; align-items:center; justify-content:center;
+    background:var(--card); color:var(--ink); box-shadow:0 2px 6px rgba(0,0,0,.08);
+    user-select:none; will-change:left,top}
+  .tile:hover, .tile:focus-visible{outline:2px solid var(--accent2); outline-offset:-2px}
+  .tile:active{transform:scale(.93)}
+  .tile.found{background:#dcfce7; border-color:var(--ok); color:#5c8c6a; cursor:default}
+  .tile.wrong{background:#fee2e2; border-color:var(--bad)}
+  .controls{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:10px}
+  button.ctrl{border:none; background:#fff; color:var(--ink); padding:12px 18px; border-radius:12px;
+    font-size:15px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.08); font-weight:600}
+  button.ctrl:hover{background:#eef2f7}
+  button.ctrl:disabled{opacity:.5; cursor:default}
+  button.primary{background:var(--accent2); color:#fff}
+  .opts{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:14px}
+  .opts label{display:flex; align-items:center; gap:7px; font-size:13.5px; color:var(--muted); background:var(--card);
+    border-radius:12px; padding:8px 12px; box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .opts select{font:inherit; border:1px solid var(--linija); border-radius:8px; padding:4px 6px; color:var(--ink)}
+  .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
+  .howto b{color:var(--accent)}
+  footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
+  body:fullscreen{background:var(--bg)}
+</style>
+</head>
+<body>
+<header>
+  <a class="grizti" href="./">← Dėmesys ir pastabumas</a>
+  <h1>🔀 Šultės lentelė · judantys langeliai</h1>
+  <p>Sunkesnė versija — langeliai patys keičiasi vietomis</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="num" id="next">–</div><div class="lbl">Ieškok</div></div>
+    <div class="stat"><div class="num" id="time">00:00.0</div><div class="lbl">Laikas</div></div>
+    <div class="stat"><div class="num" id="best">–</div><div class="lbl">Rekordas</div></div>
+  </div>
+  <div class="msg info" id="msg" role="status" aria-live="polite">Paspausk „Pradėti“</div>
+  <div class="progress"><div class="progress-bar" id="bar"></div></div>
+  <div class="board" id="board" aria-label="Judančių skaičių lentelė"></div>
+  <div class="controls">
+    <button class="ctrl primary" id="startBtn">▶ Pradėti</button>
+    <button class="ctrl" id="pauseBtn" disabled>⏸ Pauzė</button>
+    <button class="ctrl" id="resetBtn">↻ Iš naujo</button>
+    <button class="ctrl" id="fullBtn">⛶ Visas ekranas</button>
+    <button class="ctrl" id="soundBtn">🔊 Garsas</button>
+  </div>
+  <div class="opts">
+    <label>Skaičiai
+      <select id="count"><option>25</option><option>35</option><option selected>40</option></select>
+    </label>
+    <label>Vietų keitimas
+      <select id="interval">
+        <option value="6000">Lėtas</option>
+        <option value="4000" selected>Vidutinis</option>
+        <option value="2400">Greitas</option>
+        <option value="0">Nejudantys</option>
+      </select>
+    </label>
+  </div>
+  <div class="howto">
+    <b>Kaip žaisti:</b> skaičiai nuo 1 iki N išbarstyti lentelėje ir <b>patys keičiasi vietomis</b>.
+    Spragtelėk juos didėjimo tvarka (1, 2, 3...) kuo greičiau — sek akimis, ne pirštu.
+    „Pauzė“ sustabdo judėjimą ir laikmatį, „Nejudantys“ išjungia vietų keitimą visai (klasikinis variantas).
+  </div>
+</div>
+<footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
+<script>
+const board = document.getElementById('board');
+const nextEl = document.getElementById('next');
+const timeEl = document.getElementById('time');
+const bestEl = document.getElementById('best');
+const msgEl = document.getElementById('msg');
+const barEl = document.getElementById('bar');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+const fullBtn = document.getElementById('fullBtn');
+const soundBtn = document.getElementById('soundBtn');
+const countSel = document.getElementById('count');
+const intervalSel = document.getElementById('interval');
+
+const MOVE_DURATION = 900;
+let tiles = [], n = 40, cols = 8, rows = 5, nextNumber = 1;
+let elapsed = 0, motionClock = 0, last = 0;
+let running = false, started = false, finished = false;
+let moving = false, moveElapsed = 0;
+let soundOn = true;
+let bestMap = {};
+try{ bestMap = JSON.parse(localStorage.getItem('sultesLenteleJudantiBest') || '{}'); }catch(e){ bestMap = {}; }
+
+let audioCtx = null;
+function unlockAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  const buf = audioCtx.createBuffer(1, 1, 22050);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  src.connect(audioCtx.destination);
+  src.start(0);
+}
+function beep(freq){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.16);
+}
+function errorBeep(){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = 160;
+  gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+}
+function winBeep(){
+  if(!soundOn || !audioCtx) return;
+  [520, 660, 780].forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    const t = audioCtx.currentTime + i * 0.09;
+    gain.gain.setValueAtTime(0.22, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + 0.22);
+  });
+}
+function toggleSound(){
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊 Garsas' : '🔇 Garsas';
+  if(soundOn) unlockAudio();
+}
+
+function setMsg(text, cls){
+  msgEl.textContent = text;
+  msgEl.className = 'msg ' + (cls || 'info');
+}
+function format(ms){
+  const t = ms / 1000, mins = Math.floor(t / 60), secs = Math.floor(t % 60), tenths = Math.floor((ms % 1000) / 100);
+  return `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}.${tenths}`;
+}
+function shuffle(a){
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function slots(){
+  return Array.from({length: n}, (_, i) => ({
+    x: (i % cols + .5) / cols * 100,
+    y: (Math.floor(i / cols) + .5) / rows * 100
+  }));
+}
+function draw(){
+  tiles.forEach(t => {
+    t.el.style.width = (90 / cols) + '%';
+    t.el.style.height = (86 / rows) + '%';
+    t.el.style.left = (t.x - 45 / cols) + '%';
+    t.el.style.top = (t.y - 43 / rows) + '%';
+  });
+}
+function updateBest(){
+  const b = bestMap[n];
+  bestEl.textContent = b ? format(b) : '–';
+}
+
+function reset(){
+  running = false; started = false; finished = false; moving = false;
+  elapsed = 0; motionClock = 0; moveElapsed = 0; nextNumber = 1;
+  n = Number(countSel.value);
+  cols = n === 40 ? 8 : 5;
+  rows = n / cols;
+  tiles = [];
+  board.replaceChildren();
+  const positions = shuffle(slots());
+  for(let v = 1; v <= n; v++){
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'tile';
+    el.textContent = v;
+    el.setAttribute('aria-label', 'Skaičius ' + v);
+    const t = { value: v, el, ...positions[v - 1] };
+    el.addEventListener('click', () => pick(t));
+    tiles.push(t);
+    board.appendChild(el);
+  }
+  nextEl.textContent = 1;
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+  pauseBtn.textContent = '⏸ Pauzė';
+  setMsg('Paspausk „Pradėti“', 'info');
+  barEl.style.width = '0%';
+  timeEl.textContent = '00:00.0';
+  updateBest();
+  draw();
+}
+
+function exchange(){
+  const old = tiles.map(t => ({ x: t.x, y: t.y }));
+  const indices = shuffle(Array.from({length: n}, (_, i) => i));
+  const shift = 1 + Math.floor(Math.random() * (n - 1));
+  indices.forEach((index, k) => {
+    const t = tiles[index];
+    t.fromX = t.x; t.fromY = t.y;
+    const dest = old[indices[(k + shift) % n]];
+    t.toX = dest.x; t.toY = dest.y;
+  });
+  moving = true;
+  moveElapsed = 0;
+}
+
+function tick(dt){
+  if(!running) return;
+  elapsed += dt;
+  timeEl.textContent = format(elapsed);
+  const every = Number(intervalSel.value);
+  if(moving){
+    moveElapsed = Math.min(MOVE_DURATION, moveElapsed + dt);
+    const z = moveElapsed / MOVE_DURATION, ease = z * z * (3 - 2 * z);
+    for(const t of tiles){
+      t.x = t.fromX + (t.toX - t.fromX) * ease;
+      t.y = t.fromY + (t.toY - t.fromY) * ease;
+    }
+    if(moveElapsed === MOVE_DURATION) moving = false;
+    draw();
+  }else if(every > 0){
+    motionClock += dt;
+    if(motionClock >= every){
+      motionClock = 0;
+      exchange();
+    }
+  }
+}
+
+function pick(t){
+  if(!running) return;
+  if(t.el.classList.contains('found')) return;
+  if(t.value !== nextNumber){
+    errorBeep();
+    t.el.classList.remove('wrong'); void t.el.offsetWidth; t.el.classList.add('wrong');
+    setTimeout(() => t.el.classList.remove('wrong'), 300);
+    return;
+  }
+  beep(300 + nextNumber * 6);
+  t.el.classList.add('found');
+  t.el.setAttribute('aria-disabled', 'true');
+  nextNumber++;
+  barEl.style.width = ((nextNumber - 1) / n * 100) + '%';
+  if(nextNumber > n){
+    running = false; finished = true;
+    pauseBtn.disabled = true;
+    winBeep();
+    nextEl.textContent = '✓';
+    if(!bestMap[n] || elapsed < bestMap[n]){
+      bestMap[n] = elapsed;
+      localStorage.setItem('sultesLenteleJudantiBest', JSON.stringify(bestMap));
+    }
+    updateBest();
+    setMsg('Puiku! Visi skaičiai surasti. Laikas: ' + format(elapsed), 'ok');
+    startBtn.textContent = '▶ Pradėti';
+  }else{
+    nextEl.textContent = nextNumber;
+  }
+}
+
+startBtn.addEventListener('click', () => {
+  unlockAudio();
+  if(finished || !started) reset();
+  running = true; started = true; finished = false; last = performance.now();
+  startBtn.disabled = true;
+  pauseBtn.disabled = false;
+  setMsg('Ieškok skaičių iš eilės!', 'info');
+});
+pauseBtn.addEventListener('click', () => {
+  if(!started || finished) return;
+  running = !running;
+  last = performance.now();
+  pauseBtn.textContent = running ? '⏸ Pauzė' : '▶ Tęsti';
+  startBtn.disabled = running;
+  setMsg(running ? 'Ieškok skaičių iš eilės!' : 'Pauzė — judėjimas ir laikmatis sustabdyti.', 'info');
+});
+resetBtn.addEventListener('click', reset);
+countSel.addEventListener('change', reset);
+intervalSel.addEventListener('change', () => {
+  motionClock = 0;
+  if(Number(intervalSel.value) === 0 && moving){
+    for(const t of tiles){ t.x = t.toX; t.y = t.toY; }
+    moving = false;
+    draw();
+  }
+});
+fullBtn.addEventListener('click', async () => {
+  try{
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  }catch(e){
+    setMsg('Viso ekrano režimas šioje naršyklėje nepasiekiamas.', 'bad');
+  }
+});
+soundBtn.addEventListener('click', toggleSound);
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden && running) pauseBtn.click();
+});
+
+function frame(now){
+  tick(Math.max(0, now - last));
+  last = now;
+  requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
