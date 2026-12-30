@@ -42,6 +42,9 @@
   button.primary{background:var(--accent2); color:#fff}
   .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
   .howto b{color:var(--accent)}
+  .setrow{display:flex; gap:10px; align-items:center; justify-content:center; margin:4px 0 14px; flex-wrap:wrap}
+  .setrow label{font-size:13.5px; font-weight:600; color:var(--ink)}
+  .setrow select{padding:7px 10px; border-radius:10px; border:1px solid #c7d2e0; font-size:14px; font-family:inherit}
   footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
 </style>
 </head>
@@ -56,6 +59,19 @@
     <div class="stat"><div class="num" id="level">0</div><div class="lbl">Lygis</div></div>
     <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
   </div>
+  <div class="setrow">
+    <label for="dirSelect">Tvarka:</label>
+    <select id="dirSelect">
+      <option value="pirmyn">Pirmyn (kaip rodyta)</option>
+      <option value="atbulai">Atbulai (nuo paskutinio)</option>
+    </select>
+    <label for="speedSelect">Greitis:</label>
+    <select id="speedSelect">
+      <option value="letas">Lėtas</option>
+      <option value="vidutinis" selected>Vidutinis</option>
+      <option value="greitas">Greitas</option>
+    </select>
+  </div>
   <div class="msg info" id="msg">Paspausk „Pradėti“ ir stebėk seką</div>
   <div class="board" id="board"></div>
   <div class="controls">
@@ -64,7 +80,8 @@
   </div>
   <div class="howto">
     <b>Kaip žaisti:</b> paspaudus „Pradėti“, langeliai vienas po kito sušvis tam tikra tvarka.
-    Kai seka baigsis, pakartok ją, spustelėdama(s) langelius <b>ta pačia tvarka</b>.
+    Kai seka baigsis, pakartok ją, spustelėdama(s) langelius <b>ta pačia tvarka</b>
+    (arba <b>atbuline tvarka</b>, pasirinkus „Atbulai“ — pradedi nuo paskutinio parodyto langelio).
     Kiekvienas teisingai pakartotas raundas prideda po vieną naują langelį prie sekos.
     Galima naudoti ir klaviatūros skaičius 1–9 (atitinka langelio numerį).
   </div>
@@ -78,11 +95,18 @@ const bestEl = document.getElementById('best');
 const msgEl = document.getElementById('msg');
 const startBtn = document.getElementById('startBtn');
 const soundBtn = document.getElementById('soundBtn');
+const dirSelect = document.getElementById('dirSelect');
+const speedSelect = document.getElementById('speedSelect');
+
+const SPEED_MULT = {letas:1.5, vidutinis:1, greitas:0.65};
 
 let sequence = [];
+let expected = [];
 let playerStep = 0;
 let accepting = false;
 let soundOn = true;
+let reverseMode = false;
+let speedMult = 1;
 let best = parseInt(localStorage.getItem('atmintiesTreniruoklisBest') || '0', 10);
 bestEl.textContent = best;
 
@@ -157,14 +181,15 @@ async function playSequence(){
   setTilesDisabled(true);
   setMsg('Žiūrėk...', 'info');
   await sleep(500);
-  const speed = Math.max(260, 620 - sequence.length * 12);
+  const speed = Math.max(260, 620 - sequence.length * 12) * speedMult;
   for(const i of sequence){
     beep(i);
     await flashTile(i, 'active', speed * 0.6);
     await sleep(speed * 0.35);
   }
   playerStep = 0;
-  setMsg('Dabar tavo eilė — pakartok seką', 'info');
+  expected = reverseMode ? [...sequence].reverse() : sequence;
+  setMsg(reverseMode ? 'Dabar tavo eilė — pakartok seką ATBULINE tvarka' : 'Dabar tavo eilė — pakartok seką', 'info');
   setTilesDisabled(false);
 }
 
@@ -176,6 +201,10 @@ function addToSequence(){
 
 function startGame(){
   unlockAudio();
+  reverseMode = dirSelect.value === 'atbulai';
+  speedMult = SPEED_MULT[speedSelect.value] || 1;
+  dirSelect.disabled = true;
+  speedSelect.disabled = true;
   sequence = [];
   playerStep = 0;
   levelEl.textContent = '0';
@@ -186,7 +215,7 @@ function startGame(){
 
 async function handlePick(i){
   if(!accepting) return;
-  if(i === sequence[playerStep]){
+  if(i === expected[playerStep]){
     beep(i);
     await flashTile(i, 'active', 200);
     playerStep++;
@@ -209,6 +238,8 @@ async function handlePick(i){
     await flashTile(i, 'wrong', 500);
     setMsg('Nepavyko. Pasiektas lygis: ' + levelEl.textContent + '. Spausk „Iš naujo“.', 'bad');
     startBtn.textContent = '↻ Iš naujo';
+    dirSelect.disabled = false;
+    speedSelect.disabled = false;
   }
 }
 

@@ -45,6 +45,11 @@
   button.primary{background:var(--accent2); color:#fff}
   .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
   .howto b{color:var(--accent)}
+  .setrow{display:flex; gap:10px; align-items:center; justify-content:center; margin:4px 0 14px; flex-wrap:wrap}
+  .setrow label{font-size:13.5px; font-weight:600; color:var(--ink); display:flex; align-items:center; gap:6px}
+  .setrow select{padding:7px 10px; border-radius:10px; border:1px solid #c7d2e0; font-size:14px; font-family:inherit}
+  .word .shapeicon{display:inline-flex; align-items:center}
+  .word .a11y{font-size:14px; opacity:.8; margin-left:4px}
   footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
 </style>
 </head>
@@ -60,6 +65,15 @@
     <div class="stat"><div class="num" id="found">0/0</div><div class="lbl">Rasta</div></div>
     <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
   </div>
+  <div class="setrow">
+    <label for="colorModeSelect">Režimas:</label>
+    <select id="colorModeSelect" onchange="onColorModeChange()">
+      <option value="base">Spalvos</option>
+      <option value="shades">Spalvos su atspalviais</option>
+      <option value="combo">Spalvos + figūros</option>
+    </select>
+    <label><input type="checkbox" id="a11yCheck"> Prieinamumo režimas (ženkliukas, ne tik spalva)</label>
+  </div>
   <div class="msg info" id="msg">Paspausk „Pradėti“ ir įsimink tvarką</div>
   <div class="board" id="board"></div>
   <div class="controls">
@@ -71,6 +85,8 @@
     Kai numeriai pasislepia ir spalvos susimaišo vietomis, spragtelėk jas <b>ta pačia tvarka</b>, kokia buvo parodyta iš pradžių.
     Suklydus, raundas baigiasi ir parodoma teisinga tvarka.
     Kiekvienas pilnai atkurtas raundas prideda dar vieną spalvą.
+    Pasirink sunkesnį režimą su atspalviais arba su spalvotomis figūromis.
+    Prieinamumo režimas prie kiekvienos spalvos prideda ženkliuką, kad skirtumą matytum ne vien iš spalvos.
   </div>
 </div>
 <footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
@@ -88,6 +104,35 @@ const COLORS = [
   {name:'žydra', bg:'#0891b2', text:'#fff'},
   {name:'juoda', bg:'#111827', text:'#fff'}
 ];
+const SHADES = [
+  {name:'šviesiai mėlyna', bg:'#60a5fa', text:'#1f2937'},
+  {name:'tamsiai mėlyna', bg:'#1e3a8a', text:'#fff'},
+  {name:'šviesiai žalia', bg:'#4ade80', text:'#1f2937'},
+  {name:'tamsiai žalia', bg:'#14532d', text:'#fff'},
+  {name:'šviesiai raudona', bg:'#fca5a5', text:'#1f2937'},
+  {name:'tamsiai raudona', bg:'#7f1d1d', text:'#fff'},
+  {name:'šviesiai violetinė', bg:'#c4b5fd', text:'#1f2937'},
+  {name:'tamsiai violetinė', bg:'#4c1d95', text:'#fff'}
+];
+const COLORS_SHADES = COLORS.concat(SHADES);
+const A11Y_SYMBOLS = ['●','■','▲','◆','★','✚','✖','⬟','⬢','⬣','✦','☀','❖','⬠','⌘','⚑','❀','✿','☂'];
+
+const SHAPE_SVG = {
+  apskritimas: c => `<circle cx="15" cy="15" r="12" fill="${c}"/>`,
+  kvadratas: c => `<rect x="4" y="4" width="22" height="22" rx="3" fill="${c}"/>`,
+  trikampis: c => `<polygon points="15,3 27,26 3,26" fill="${c}"/>`,
+  rombas: c => `<polygon points="15,2 28,15 15,28 2,15" fill="${c}"/>`
+};
+function shapeSVG(shapeKey, color, sizePx){
+  return `<svg class="shapeicon" width="${sizePx}" height="${sizePx}" viewBox="0 0 30 30">${SHAPE_SVG[shapeKey](color)}</svg>`;
+}
+const COMBO_COLORS = [
+  {name:'raudonas', bg:'#e11d48'}, {name:'mėlynas', bg:'#2563eb'}, {name:'žalias', bg:'#16a34a'},
+  {name:'geltonas', bg:'#eab308'}, {name:'violetinis', bg:'#7c3aed'}, {name:'oranžinis', bg:'#f97316'}
+];
+const SHAPE_NAMES = ['apskritimas','kvadratas','trikampis','rombas'];
+const COMBOS = [];
+COMBO_COLORS.forEach(c => SHAPE_NAMES.forEach(s => COMBOS.push({name: c.name + ' ' + s, bg: c.bg, shapeKey: s})));
 
 const board = document.getElementById('board');
 const levelEl = document.getElementById('level');
@@ -96,12 +141,28 @@ const bestEl = document.getElementById('best');
 const msgEl = document.getElementById('msg');
 const startBtn = document.getElementById('startBtn');
 const soundBtn = document.getElementById('soundBtn');
+const colorModeSelect = document.getElementById('colorModeSelect');
+const a11yCheck = document.getElementById('a11yCheck');
+
+function onColorModeChange(){
+  const isCombo = colorModeSelect.value === 'combo';
+  a11yCheck.closest('label').style.display = isCombo ? 'none' : 'flex';
+}
+
+function poolForMode(){
+  if(colorModeSelect.value === 'shades') return COLORS_SHADES;
+  if(colorModeSelect.value === 'combo') return COMBOS;
+  return COLORS;
+}
 
 let order = [];
 let nextIndex = 0;
 let accepting = false;
 let soundOn = true;
 let level = 0;
+let pool = COLORS;
+let colorMode = 'base';
+let a11yOn = false;
 let best = parseInt(localStorage.getItem('spalvuRikiuokleBest') || '0', 10);
 bestEl.textContent = best;
 
@@ -153,12 +214,12 @@ function setMsg(text, cls){
 function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
 
 function pickColors(n){
-  const pool = [...COLORS];
-  for(let i = pool.length - 1; i > 0; i--){
+  const shuffled = [...pool];
+  for(let i = shuffled.length - 1; i > 0; i--){
     const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  return pool.slice(0, n);
+  return shuffled.slice(0, n);
 }
 
 function shuffledIndices(n){
@@ -174,9 +235,25 @@ function paint(el, color){
   el.style.background = color.bg;
   el.style.color = color.text;
 }
+function renderTile(el, item, numText){
+  el.innerHTML = '<span class="num">' + numText + '</span><span class="txt"></span>';
+  const txt = el.querySelector('.txt');
+  if(colorMode === 'combo'){
+    txt.innerHTML = shapeSVG(item.shapeKey, item.bg, 28) + ' ' + item.name;
+  } else {
+    paint(el, item);
+    const sym = a11yOn ? ' <span class="a11y">' + A11Y_SYMBOLS[pool.indexOf(item) % A11Y_SYMBOLS.length] + '</span>' : '';
+    txt.innerHTML = item.name + sym;
+  }
+}
 
 async function startGame(){
   unlockAudio();
+  colorMode = colorModeSelect.value;
+  a11yOn = a11yCheck.checked;
+  pool = poolForMode();
+  colorModeSelect.disabled = true;
+  a11yCheck.disabled = true;
   level = 0;
   levelEl.textContent = '0';
   startBtn.textContent = '↻ Iš naujo';
@@ -186,15 +263,13 @@ async function startGame(){
 async function nextRound(){
   accepting = false;
   nextIndex = 0;
-  const n = Math.min(3 + level, COLORS.length);
+  const n = Math.min(3 + level, pool.length);
   order = pickColors(n);
   board.innerHTML = '';
   order.forEach((c, i) => {
     const el = document.createElement('div');
     el.className = 'word disabled';
-    el.innerHTML = '<span class="num">' + (i + 1) + '</span><span class="txt"></span>';
-    el.querySelector('.txt').textContent = c.name;
-    paint(el, c);
+    renderTile(el, c, i + 1);
     board.appendChild(el);
   });
   foundEl.textContent = '0/' + n;
@@ -207,9 +282,7 @@ async function nextRound(){
   displayOrder.forEach(origIndex => {
     const el = document.createElement('div');
     el.className = 'word';
-    el.innerHTML = '<span class="num">?</span><span class="txt"></span>';
-    el.querySelector('.txt').textContent = order[origIndex].name;
-    paint(el, order[origIndex]);
+    renderTile(el, order[origIndex], '?');
     el.dataset.origIndex = origIndex;
     el.addEventListener('click', () => handlePick(origIndex, el));
     board.appendChild(el);
@@ -254,6 +327,8 @@ function handlePick(origIndex, el){
     });
     setMsg('Nepavyko. Rasta ' + nextIndex + ' iš ' + order.length + '. Pasiektas lygis: ' + level + '. Spausk „Iš naujo“.', 'bad');
     startBtn.textContent = '↻ Iš naujo';
+    colorModeSelect.disabled = false;
+    a11yCheck.disabled = false;
   }
 }
 </script>

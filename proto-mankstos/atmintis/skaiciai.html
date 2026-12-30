@@ -45,6 +45,9 @@
   button.primary{background:var(--accent2); color:#fff}
   .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
   .howto b{color:var(--accent)}
+  .setrow{display:flex; gap:10px; align-items:center; justify-content:center; margin:4px 0 14px; flex-wrap:wrap}
+  .setrow label{font-size:13.5px; font-weight:600; color:var(--ink)}
+  .setrow select{padding:7px 10px; border-radius:10px; border:1px solid #c7d2e0; font-size:14px; font-family:inherit}
   footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
 </style>
 </head>
@@ -60,6 +63,14 @@
     <div class="stat"><div class="num" id="found">0/0</div><div class="lbl">Rasta</div></div>
     <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
   </div>
+  <div class="setrow">
+    <label for="digitSelect">Skaičių tipas:</label>
+    <select id="digitSelect">
+      <option value="1">Vienaženkliai (1–9)</option>
+      <option value="2" selected>Dviženkliai (10–99)</option>
+      <option value="3">Triženkliai (100–999)</option>
+    </select>
+  </div>
   <div class="msg info" id="msg">Paspausk „Pradėti“ ir įsimink tvarką</div>
   <div class="board" id="board"></div>
   <div class="controls">
@@ -71,6 +82,7 @@
     Kai numeriai pasislepia ir skaičiai susimaišo vietomis, spragtelėk juos <b>ta pačia tvarka</b>, kokia buvo parodyta iš pradžių.
     Suklydus, raundas baigiasi ir parodoma teisinga tvarka.
     Kiekvienas pilnai atkurtas raundas prideda dar vieną skaičių.
+    Pasirink, ar nori treniruotis su vienaženkliais, dviženkliais ar triženkliais skaičiais.
   </div>
 </div>
 <footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
@@ -82,12 +94,16 @@ const bestEl = document.getElementById('best');
 const msgEl = document.getElementById('msg');
 const startBtn = document.getElementById('startBtn');
 const soundBtn = document.getElementById('soundBtn');
+const digitSelect = document.getElementById('digitSelect');
+
+const DIGIT_RANGES = {1: [1,9], 2: [10,99], 3: [100,999]};
 
 let order = [];
 let nextIndex = 0;
 let accepting = false;
 let soundOn = true;
 let level = 0;
+let digitRange = DIGIT_RANGES[2];
 let best = parseInt(localStorage.getItem('skaiciuRikiuokleBest') || '0', 10);
 bestEl.textContent = best;
 
@@ -139,9 +155,10 @@ function setMsg(text, cls){
 function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
 
 function pickNumbers(n){
+  const [lo, hi] = digitRange;
   const pool = new Set();
   while(pool.size < n){
-    pool.add(10 + Math.floor(Math.random() * 90));
+    pool.add(lo + Math.floor(Math.random() * (hi - lo + 1)));
   }
   return [...pool];
 }
@@ -157,6 +174,8 @@ function shuffledIndices(n){
 
 async function startGame(){
   unlockAudio();
+  digitRange = DIGIT_RANGES[digitSelect.value];
+  digitSelect.disabled = true;
   level = 0;
   levelEl.textContent = '0';
   startBtn.textContent = '↻ Iš naujo';
@@ -166,7 +185,8 @@ async function startGame(){
 async function nextRound(){
   accepting = false;
   nextIndex = 0;
-  const n = Math.min(3 + level, 90);
+  const poolSize = digitRange[1] - digitRange[0] + 1;
+  const n = Math.min(3 + level, poolSize);
   order = pickNumbers(n);
   board.innerHTML = '';
   order.forEach((w, i) => {
@@ -232,6 +252,7 @@ function handlePick(origIndex, el){
     });
     setMsg('Nepavyko. Rasta ' + nextIndex + ' iš ' + order.length + '. Pasiektas lygis: ' + level + '. Spausk „Iš naujo“.', 'bad');
     startBtn.textContent = '↻ Iš naujo';
+    digitSelect.disabled = false;
   }
 }
 </script>

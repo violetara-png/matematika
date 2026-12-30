@@ -42,6 +42,14 @@
   button.primary{background:var(--accent2); color:#fff}
   .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
   .howto b{color:var(--accent)}
+  .setrow{display:flex; gap:10px; align-items:center; justify-content:center; margin:4px 0 14px; flex-wrap:wrap}
+  .setrow label{font-size:13.5px; font-weight:600; color:var(--ink)}
+  .setrow select{padding:7px 10px; border-radius:10px; border:1px solid #c7d2e0; font-size:14px; font-family:inherit}
+  .palette{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:0 0 16px; width:100%; max-width:380px}
+  .palette .picon{width:48px; height:48px; border-radius:12px; border:2px solid #d8dee6; background:var(--card);
+    font-size:22px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .palette .picon.selected{border-color:var(--accent2); box-shadow:0 0 0 3px rgba(43,108,176,.3)}
+  .palette .picon.used{opacity:.3; cursor:default}
   footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
 </style>
 </head>
@@ -57,8 +65,16 @@
     <div class="stat"><div class="num" id="found">0/0</div><div class="lbl">Rasta</div></div>
     <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
   </div>
+  <div class="setrow">
+    <label for="modeSelect">Režimas:</label>
+    <select id="modeSelect">
+      <option value="vieta">Tik vieta</option>
+      <option value="vieta-piktograma">Vieta + piktograma</option>
+    </select>
+  </div>
   <div class="msg info" id="msg">Paspausk „Pradėti“ ir įsimink išdėstymą</div>
   <div class="board" id="board"></div>
+  <div class="palette" id="palette" style="display:none"></div>
   <div class="controls">
     <button class="ctrl primary" id="startBtn" onclick="startGame()">▶ Pradėti</button>
     <button class="ctrl" id="soundBtn" onclick="toggleSound()">🔊 Garsas</button>
@@ -66,7 +82,9 @@
   <div class="howto">
     <b>Kaip žaisti:</b> trumpam parodomos piktogramos skirtingose tinklelio vietose.
     Kai jos pasislepia, spragtelėk <b>tuos pačius langelius</b>, kuriuose jos buvo — tvarka nesvarbi.
-    Suklydus (spragtelėjus tuščią langelį), raundas baigiasi ir parodomos teisingos vietos.
+    Pasirinkus režimą „Vieta + piktograma“, prieš spragtelint langelį reikia apačioje pasirinkti,
+    <b>kuri piktograma</b> jame buvo — vien teisingos vietos jau nepakanka.
+    Suklydus, raundas baigiasi ir parodomos teisingos vietos.
     Kiekvienas pilnai surastas raundas prideda dar vieną piktogramą.
   </div>
 </div>
@@ -82,6 +100,8 @@ const bestEl = document.getElementById('best');
 const msgEl = document.getElementById('msg');
 const startBtn = document.getElementById('startBtn');
 const soundBtn = document.getElementById('soundBtn');
+const modeSelect = document.getElementById('modeSelect');
+const paletteEl = document.getElementById('palette');
 
 let target = new Set();
 let foundSet = new Set();
@@ -89,6 +109,8 @@ let iconAt = {};
 let accepting = false;
 let soundOn = true;
 let level = 0;
+let iconMode = false;
+let selectedIcon = null;
 let best = parseInt(localStorage.getItem('darbastalisBest') || '0', 10);
 bestEl.textContent = best;
 
@@ -161,8 +183,31 @@ function pickPositions(n){
   return idx.slice(0, n);
 }
 
+function buildPalette(){
+  selectedIcon = null;
+  const usedIcons = [...new Set(Object.values(iconAt))].sort(() => Math.random() - 0.5);
+  paletteEl.innerHTML = '';
+  usedIcons.forEach(icon => {
+    const b = document.createElement('div');
+    b.className = 'picon';
+    b.textContent = icon;
+    b.dataset.icon = icon;
+    b.addEventListener('click', () => pickPaletteIcon(icon, b));
+    paletteEl.appendChild(b);
+  });
+  paletteEl.style.display = iconMode ? 'flex' : 'none';
+}
+function pickPaletteIcon(icon, el){
+  if(!accepting || el.classList.contains('used')) return;
+  paletteEl.querySelectorAll('.picon').forEach(p => p.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedIcon = icon;
+}
+
 async function startGame(){
   unlockAudio();
+  iconMode = modeSelect.value === 'vieta-piktograma';
+  modeSelect.disabled = true;
   level = 0;
   levelEl.textContent = '0';
   startBtn.textContent = '↻ Iš naujo';
@@ -172,6 +217,7 @@ async function startGame(){
 async function nextRound(){
   accepting = false;
   resetCells();
+  paletteEl.style.display = 'none';
   const n = Math.min(3 + level, TOTAL - 1);
   const positions = pickPositions(n);
   target = new Set(positions);
@@ -185,26 +231,41 @@ async function nextRound(){
   });
   foundEl.textContent = '0/' + n;
   setMsg('Įsimink išdėstymą...', 'info');
-  const showTime = Math.max(1400, 2600 - level * 120);
+  const showTime = Math.max(1400, 2600 - level * 120) * (iconMode ? 1.3 : 1);
   await sleep(showTime);
   positions.forEach(p => {
     cells[p].textContent = '';
     cells[p].classList.add('blank');
   });
-  setMsg('Dabar spragtelėk langelius, kuriuose buvo piktogramos', 'info');
+  if(iconMode){
+    buildPalette();
+    setMsg('Pasirink piktogramą apačioje, tada spragtelėk jos langelį', 'info');
+  } else {
+    setMsg('Dabar spragtelėk langelius, kuriuose buvo piktogramos', 'info');
+  }
   accepting = true;
 }
 
 function handlePick(i){
   if(!accepting) return;
   if(foundSet.has(i)) return;
-  if(target.has(i)){
+  if(iconMode && !selectedIcon){
+    setMsg('Pirmiau pasirink piktogramą apačioje', 'info');
+    return;
+  }
+  const hit = target.has(i) && (!iconMode || iconAt[i] === selectedIcon);
+  if(hit){
     foundSet.add(i);
     beep(260 + foundSet.size * 30);
     cells[i].classList.remove('blank');
     cells[i].classList.add('found');
     cells[i].textContent = iconAt[i];
     foundEl.textContent = foundSet.size + '/' + target.size;
+    if(iconMode){
+      const usedEl = paletteEl.querySelector('.picon[data-icon="' + selectedIcon + '"]');
+      if(usedEl){ usedEl.classList.add('used'); usedEl.classList.remove('selected'); }
+      selectedIcon = null;
+    }
     if(foundSet.size === target.size){
       accepting = false;
       level++;
@@ -216,6 +277,8 @@ function handlePick(i){
       }
       setMsg('Puiku! Kitas raundas...', 'ok');
       sleep(900).then(nextRound);
+    } else if(iconMode){
+      setMsg('Pasirink kitą piktogramą apačioje, tada spragtelėk jos langelį', 'info');
     }
   }else{
     accepting = false;
@@ -228,8 +291,10 @@ function handlePick(i){
         cells[p].textContent = iconAt[p];
       }
     });
-    setMsg('Nepavyko. Rasta ' + foundSet.size + ' iš ' + target.size + '. Pasiektas lygis: ' + level + '. Spausk „Iš naujo“.', 'bad');
+    const reason = iconMode && target.has(i) ? ' (langelis teisingas, bet piktograma ne ta)' : '';
+    setMsg('Nepavyko' + reason + '. Rasta ' + foundSet.size + ' iš ' + target.size + '. Pasiektas lygis: ' + level + '. Spausk „Iš naujo“.', 'bad');
     startBtn.textContent = '↻ Iš naujo';
+    modeSelect.disabled = false;
   }
 }
 </script>

@@ -55,7 +55,12 @@
     <div class="stat"><div class="num" id="found">0/0</div><div class="lbl">Poros</div></div>
     <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
   </div>
-  <div class="msg info" id="msg">Paspausk „Pradėti“ ir atversk pirmą korą</div>
+  <div class="stats">
+    <div class="stat"><div class="num" id="attempts">0</div><div class="lbl">Bandymai</div></div>
+    <div class="stat"><div class="num" id="errors">0</div><div class="lbl">Klaidos</div></div>
+    <div class="stat"><div class="num" id="timer">00:00</div><div class="lbl">Laikas</div></div>
+  </div>
+  <div class="msg info" id="msg">Paspausk „Pradėti“ ir atversk pirmą kortą</div>
   <div class="board" id="board"></div>
   <div class="controls">
     <button class="ctrl primary" id="startBtn" onclick="startGame()">▶ Pradėti</button>
@@ -65,6 +70,7 @@
     <b>Kaip žaisti:</b> spragtelėk dvi korteles iš eilės. Jei piktogramos sutampa, kortelės lieka atverstos.
     Jei ne, jos vėl apsiverčia, o tu bandai toliau — nėra pralaimėjimo, tik bandymai.
     Suradus visas poras, prasideda kitas raundas su viena pora daugiau.
+    Seki, kiek bandymų ir klaidų padarei bei kiek laiko žaidi.
   </div>
 </div>
 <footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
@@ -78,6 +84,9 @@ const bestEl = document.getElementById('best');
 const msgEl = document.getElementById('msg');
 const startBtn = document.getElementById('startBtn');
 const soundBtn = document.getElementById('soundBtn');
+const attemptsEl = document.getElementById('attempts');
+const errorsEl = document.getElementById('errors');
+const timerEl = document.getElementById('timer');
 
 let accepting = false;
 let soundOn = true;
@@ -88,6 +97,25 @@ bestEl.textContent = best;
 let firstCard = null;
 let matchedPairs = 0;
 let targetPairs = 0;
+let attempts = 0;
+let errors = 0;
+let timerId = null;
+let startTime = 0;
+
+function formatTime(sec){
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+function startTimer(){
+  stopTimer();
+  startTime = Date.now();
+  timerId = setInterval(() => {
+    timerEl.textContent = formatTime(Math.floor((Date.now() - startTime) / 1000));
+  }, 1000);
+}
+function stopTimer(){
+  if(timerId){ clearInterval(timerId); timerId = null; }
+}
 
 let audioCtx = null;
 function unlockAudio(){
@@ -147,8 +175,13 @@ function shuffle(arr){
 async function startGame(){
   unlockAudio();
   level = 0;
+  attempts = 0;
+  errors = 0;
+  attemptsEl.textContent = '0';
+  errorsEl.textContent = '0';
   levelEl.textContent = '0';
   startBtn.textContent = '↻ Iš naujo';
+  startTimer();
   await nextRound();
 }
 
@@ -185,6 +218,8 @@ function handlePick(el){
   }
 
   const second = el;
+  attempts++;
+  attemptsEl.textContent = attempts;
   if(firstCard.dataset.icon === second.dataset.icon){
     beep(300 + matchedPairs * 25);
     firstCard.classList.add('matched');
@@ -206,6 +241,8 @@ function handlePick(el){
     }
   }else{
     accepting = false;
+    errors++;
+    errorsEl.textContent = errors;
     missBeep();
     setMsg('Ne pora — bandyk dar kartą', 'bad');
     sleep(700).then(() => {

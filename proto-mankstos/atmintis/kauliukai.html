@@ -107,10 +107,19 @@
         <option value="8">8 akučių</option>
       </select>
     </div>
+    <div class="setrow">
+      <label for="durationSelect">Rodymo trukmė:</label>
+      <select id="durationSelect">
+        <option value="0.7">Trumpa</option>
+        <option value="1" selected>Vidutinė</option>
+        <option value="1.4">Ilga</option>
+      </select>
+    </div>
     <div class="howto">
       <b>Kaip žaisti:</b> pasirink vieną iš trijų režimų. Kauliukų variantuose kauliukai parodomi
-      trumpam laikui, tada paslepiami — turi atkurti akutes tinklelyje. Grafų variante įsimink
-      taškų sujungimus ir atpažink identišką raištą tarp keturių panašių.
+      trumpam laikui (kaip tikrai mesti kauliukai — kartais pasukti), tada paslepiami — turi atkurti
+      akutes tinklelyje. Grafų variante įsimink taškų sujungimus ir atpažink identišką raištą tarp
+      panašių. Rodymo trukmę gali pasirinkti pati(-s).
     </div>
   </section>
 
@@ -195,9 +204,11 @@ function goTo(id){
 function backToSelect(){ goTo('s-select'); }
 
 let lastMode = 1;
+let durationMult = 1;
 function openMode(m){
   unlockAudio();
   lastMode = m;
+  durationMult = parseFloat(document.getElementById('durationSelect').value) || 1;
   if(m === 1) diceInit(false);
   else if(m === 2) diceInit(true);
   else graphInit();
@@ -262,8 +273,10 @@ function diceCountForRound(r){
   return diceMode2 ? (r + 1) : r; // II: raundas1->2 kauliukai; I: raundas1->1 kauliukas
 }
 function diceTimingForRound(r){
-  return diceMode2 ? DICE_TIMINGS_2[r-1] : DICE_TIMINGS_1[r-1];
+  const base = diceMode2 ? DICE_TIMINGS_2[r-1] : DICE_TIMINGS_1[r-1];
+  return Math.round(base * durationMult * 10) / 10;
 }
+let diceRotations = [];
 function diceSetupRound(){
   diceRevealed = false;
   document.getElementById('diceRound').textContent = diceRound + ' / ' + diceMaxRound;
@@ -271,6 +284,7 @@ function diceSetupRound(){
   const mp = maxPip();
   diceValues = [];
   for(let i = 0; i < n; i++) diceValues.push(1 + Math.floor(Math.random() * mp));
+  diceRotations = diceValues.map(() => [0,90,180,270][Math.floor(Math.random()*4)]);
   diceGuesses = diceValues.map(() => new Set());
 
   const row = document.getElementById('diceRow');
@@ -292,7 +306,12 @@ function diceSetupRound(){
 }
 async function diceShow(){
   document.getElementById('diceShowBtn').disabled = true;
-  diceValues.forEach((v,i) => { document.getElementById('dieface-' + i).innerHTML = svgDieFace(v, 64); });
+  diceValues.forEach((v,i) => {
+    const el = document.getElementById('dieface-' + i);
+    el.innerHTML = svgDieFace(v, 64);
+    el.style.transform = 'rotate(' + diceRotations[i] + 'deg)';
+    el.style.display = 'inline-block';
+  });
   const total = diceTimingForRound(diceRound) * 1000;
   const wrap = document.getElementById('diceTimerWrap');
   const fill = document.getElementById('diceTimerFill');
@@ -309,7 +328,11 @@ async function diceShow(){
   clearInterval(diceTimerId);
   wrap.style.display = 'none';
 
-  diceValues.forEach((v,i) => { document.getElementById('dieface-' + i).innerHTML = svgDieBack(64); });
+  diceValues.forEach((v,i) => {
+    const el = document.getElementById('dieface-' + i);
+    el.style.transform = 'none';
+    el.innerHTML = svgDieBack(64);
+  });
   const row = document.getElementById('diceRow');
   row.innerHTML = diceValues.map((v,i) => `
     <div class="diceslot">
@@ -376,16 +399,19 @@ function diceNext(){
 }
 
 /* ============ III variantas: grafų atpažinimas ============ */
-const GRAPH_MAX_ROUND = 6;
+const GRAPH_MAX_ROUND = 8;
 let graphRound = 1;
 let graphScore = 0;
 let graphCurrent = null; // {dots, edges}
 let graphOptions = [];   // [{edges, correct}]
 let graphAnswered = false;
 
-function dotsForRound(r){ return r <= 3 ? 6 : 8; }
-function edgesForRound(r){ return r <= 3 ? 3 : 4; }
-function timeForRound(r){ return r <= 3 ? 5 : 7; }
+function dotsForRound(r){ return r <= 3 ? 6 : (r <= 6 ? 8 : 10); }
+function edgesForRound(r){ return r <= 3 ? 3 : (r <= 6 ? 4 : 5); }
+function timeForRound(r){
+  const base = r <= 3 ? 5 : (r <= 6 ? 7 : 9);
+  return Math.round(base * durationMult * 10) / 10;
+}
 
 function makeDots(n){
   // 2 stulpeliai, n/2 eilučių, fiksuotos koordinatės (viewBox 0 0 120 dinamiškas aukštis)

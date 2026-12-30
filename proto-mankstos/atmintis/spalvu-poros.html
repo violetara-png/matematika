@@ -39,6 +39,10 @@
   button.primary{background:var(--accent2); color:#fff}
   .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
   .howto b{color:var(--accent)}
+  .setrow{display:flex; gap:10px; align-items:center; justify-content:center; margin:4px 0 14px; flex-wrap:wrap}
+  .setrow label{font-size:13.5px; font-weight:600; color:var(--ink); display:flex; align-items:center; gap:6px}
+  .setrow select{padding:7px 10px; border-radius:10px; border:1px solid #c7d2e0; font-size:14px; font-family:inherit}
+  .card .a11y{font-size:13px; opacity:.85}
   footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
 </style>
 </head>
@@ -46,13 +50,21 @@
 <header>
   <a class="grizti" href="./">← Atmintis</a>
   <h1>🎨 Spalvų poros</h1>
-  <p>Atverk dvi korteles ir surask vienodų spalvų poras</p>
+  <p>Atverk dvi korteles ir surask vienodas poras</p>
 </header>
 <div class="wrap">
   <div class="stats">
     <div class="stat"><div class="num" id="level">0</div><div class="lbl">Lygis</div></div>
     <div class="stat"><div class="num" id="found">0/0</div><div class="lbl">Poros</div></div>
     <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
+  </div>
+  <div class="setrow">
+    <label for="pairModeSelect">Poravimo tipas:</label>
+    <select id="pairModeSelect" onchange="onPairModeChange()">
+      <option value="colors">Spalvos</option>
+      <option value="shapes">Spalvotos figūros</option>
+    </select>
+    <label><input type="checkbox" id="a11yCheck"> Prieinamumo režimas (ženkliukas)</label>
   </div>
   <div class="msg info" id="msg">Paspausk „Pradėti“ ir atversk pirmą kortą</div>
   <div class="board" id="board"></div>
@@ -64,6 +76,7 @@
     <b>Kaip žaisti:</b> spragtelėk dvi korteles iš eilės. Jei spalvos sutampa, kortelės lieka atverstos.
     Jei ne, jos vėl apsiverčia, o tu bandai toliau — nėra pralaimėjimo, tik bandymai.
     Suradus visas poras, prasideda kitas raundas su viena pora daugiau.
+    Režime „Spalvotos figūros“ pora sutampa tik tada, kai sutampa IR forma, IR spalva.
   </div>
 </div>
 <footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
@@ -81,6 +94,24 @@ const COLORS = [
   {name:'žydra', bg:'#0891b2', text:'#fff'},
   {name:'juoda', bg:'#111827', text:'#fff'}
 ];
+const A11Y_SYMBOLS = ['●','■','▲','◆','★','✚','✖','⬟','⬢','⬣','✦'];
+const SHAPE_SVG = {
+  apskritimas: c => `<circle cx="15" cy="15" r="12" fill="${c}"/>`,
+  kvadratas: c => `<rect x="4" y="4" width="22" height="22" rx="3" fill="${c}"/>`,
+  trikampis: c => `<polygon points="15,3 27,26 3,26" fill="${c}"/>`,
+  rombas: c => `<polygon points="15,2 28,15 15,28 2,15" fill="${c}"/>`
+};
+function shapeSVG(shapeKey, color, sizePx){
+  return `<svg width="${sizePx}" height="${sizePx}" viewBox="0 0 30 30">${SHAPE_SVG[shapeKey](color)}</svg>`;
+}
+const SHAPE_NAMES = ['apskritimas','kvadratas','trikampis','rombas'];
+const COMBO_COLORS_M = [
+  {name:'raudonas', bg:'#e11d48', text:'#fff'}, {name:'mėlynas', bg:'#2563eb', text:'#fff'},
+  {name:'žalias', bg:'#16a34a', text:'#fff'}, {name:'geltonas', bg:'#eab308', text:'#1f2937'},
+  {name:'violetinis', bg:'#7c3aed', text:'#fff'}, {name:'oranžinis', bg:'#f97316', text:'#fff'}
+];
+const SHAPE_COMBOS = [];
+COMBO_COLORS_M.forEach(c => SHAPE_NAMES.forEach(s => SHAPE_COMBOS.push({name: c.name + ' ' + s, bg: c.bg, text: c.text, shapeKey: s})));
 
 const board = document.getElementById('board');
 const levelEl = document.getElementById('level');
@@ -89,6 +120,13 @@ const bestEl = document.getElementById('best');
 const msgEl = document.getElementById('msg');
 const startBtn = document.getElementById('startBtn');
 const soundBtn = document.getElementById('soundBtn');
+const pairModeSelect = document.getElementById('pairModeSelect');
+const a11yCheck = document.getElementById('a11yCheck');
+
+function onPairModeChange(){
+  const isShapes = pairModeSelect.value === 'shapes';
+  a11yCheck.closest('label').style.display = isShapes ? 'none' : 'flex';
+}
 
 let accepting = false;
 let soundOn = true;
@@ -99,6 +137,9 @@ bestEl.textContent = best;
 let firstCard = null;
 let matchedPairs = 0;
 let targetPairs = 0;
+let pairMode = 'colors';
+let a11yOn = false;
+let activePool = COLORS;
 
 let audioCtx = null;
 function unlockAudio(){
@@ -157,6 +198,9 @@ function shuffle(arr){
 
 async function startGame(){
   unlockAudio();
+  pairMode = pairModeSelect.value;
+  a11yOn = a11yCheck.checked;
+  activePool = pairMode === 'shapes' ? SHAPE_COMBOS : COLORS;
   level = 0;
   levelEl.textContent = '0';
   startBtn.textContent = '↻ Iš naujo';
@@ -167,17 +211,17 @@ async function nextRound(){
   accepting = false;
   firstCard = null;
   matchedPairs = 0;
-  targetPairs = Math.min(3 + level, COLORS.length);
+  targetPairs = Math.min(3 + level, activePool.length);
   foundEl.textContent = '0/' + targetPairs;
   setMsg('Atverk dvi korteles, kad surastum porą', 'info');
 
   const idxPairs = [...Array(targetPairs).keys()];
   const deck = shuffle([...idxPairs, ...idxPairs]);
   board.innerHTML = '';
-  deck.forEach(colorIndex => {
+  deck.forEach(itemIndex => {
     const el = document.createElement('div');
     el.className = 'card';
-    el.dataset.colorIndex = colorIndex;
+    el.dataset.colorIndex = itemIndex;
     el.addEventListener('click', () => handlePick(el));
     board.appendChild(el);
   });
@@ -185,17 +229,25 @@ async function nextRound(){
 }
 
 function reveal(el){
-  const c = COLORS[parseInt(el.dataset.colorIndex, 10)];
-  el.style.background = c.bg;
-  el.style.color = c.text;
-  el.style.borderColor = c.bg;
-  el.textContent = c.name;
+  const item = activePool[parseInt(el.dataset.colorIndex, 10)];
+  if(pairMode === 'shapes'){
+    el.style.background = 'var(--card)';
+    el.style.color = item.text;
+    el.style.borderColor = item.bg;
+    el.innerHTML = shapeSVG(item.shapeKey, item.bg, 26) + '<div style="font-size:9px;margin-top:2px">' + item.name + '</div>';
+  } else {
+    el.style.background = item.bg;
+    el.style.color = item.text;
+    el.style.borderColor = item.bg;
+    const sym = a11yOn ? ' <span class="a11y">' + A11Y_SYMBOLS[activePool.indexOf(item) % A11Y_SYMBOLS.length] + '</span>' : '';
+    el.innerHTML = item.name + sym;
+  }
 }
 function hide(el){
   el.style.background = '';
   el.style.color = '';
   el.style.borderColor = '';
-  el.textContent = '';
+  el.innerHTML = '';
 }
 
 function handlePick(el){
