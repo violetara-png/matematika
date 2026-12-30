@@ -64,7 +64,7 @@
     <button class="ctrl primary" id="startBtn" onclick="startGame()">▶ Pradėti</button>
   </div>
   <div class="howto">
-    <b>Kaip žaisti:</b> perskaityk trumpą istoriją (gali paspausti „Perskaityti balsu“, jei naršyklė palaiko).
+    <b>Kaip žaisti:</b> perskaityk trumpą istoriją.
     Paspaudus „Toliau“ istorija pasislepia ir pasirodo klausimai apie ją. Kiekvienas teisingai atsakytas
     istorijos ciklas be klaidos prideda vieną prie serijos; vienas klaidingas atsakymas serija nutraukia.
   </div>
@@ -130,20 +130,9 @@ function nextStory(){
   area.innerHTML = '<div class="story" id="storyBox"></div>';
   document.getElementById('storyBox').textContent = data.story;
   controls.innerHTML = '';
-  if('speechSynthesis' in window){
-    const b = document.createElement('button');
-    b.className = 'ctrl'; b.textContent = '🔊 Perskaityti balsu';
-    b.onclick = () => {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(data.story);
-      u.lang = 'lt-LT'; u.rate = 0.95;
-      window.speechSynthesis.speak(u);
-    };
-    controls.appendChild(b);
-  }
   const next = document.createElement('button');
   next.className = 'ctrl primary'; next.textContent = 'Toliau →';
-  next.onclick = () => { if('speechSynthesis' in window) window.speechSynthesis.cancel(); renderQuestion(); };
+  next.onclick = () => renderQuestion();
   controls.appendChild(next);
   setMsg('Perskaityk ir įsimink istoriją', 'info');
 }
