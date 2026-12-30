@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maršrutas · Proto mankšta</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2937; --accent:#1f4e79;
+    --accent2:#2b6cb0; --ok:#15803d; --bad:#b91c1c; --muted:#6b7280;
+    --shadow:0 10px 30px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:'Segoe UI',system-ui,Arial,sans-serif; background:var(--bg);
+    color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center}
+  header{width:100%; background:var(--accent); color:#fff; padding:16px 20px; text-align:center}
+  header h1{margin:0; font-size:clamp(18px,2.6vw,26px); font-weight:700}
+  header p{margin:4px 0 0; opacity:.85; font-size:14px}
+  .grizti{display:inline-block; margin:0 0 8px; color:#fff; opacity:.85; font-size:13px; text-decoration:none}
+  .grizti:hover{opacity:1; text-decoration:underline}
+  .wrap{width:100%; max-width:520px; padding:16px; flex:1; display:flex; flex-direction:column; align-items:center}
+  .stats{display:flex; gap:10px; justify-content:center; margin:16px 0; flex-wrap:wrap}
+  .stat{background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:10px 18px; text-align:center; min-width:100px}
+  .stat .num{font-size:26px; font-weight:700; color:var(--accent2)}
+  .stat .lbl{font-size:13px; color:var(--muted)}
+  .board{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:100%; max-width:360px; margin:8px 0 20px}
+  .cell{aspect-ratio:1/1; border-radius:14px; border:2px solid #d8dee6; cursor:pointer; font-size:20px;
+    display:flex; align-items:center; justify-content:center; background:var(--card);
+    box-shadow:0 3px 8px rgba(0,0,0,.08); transition:transform .1s, filter .15s, background .15s; user-select:none}
+  .cell:active{transform:scale(.94)}
+  .cell.active{background:var(--accent2); border-color:var(--accent)}
+  .cell.start{background:#fde68a; border-color:#b26c00}
+  .cell.picked{background:#dbeafe; border-color:var(--accent2)}
+  .cell.wrong{background:#fee2e2; border-color:var(--bad)}
+  .cell.disabled{cursor:default}
+  .msg{min-height:28px; font-size:17px; font-weight:600; text-align:center; margin-bottom:6px}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)} .msg.info{color:var(--muted)}
+  .controls{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:10px}
+  button.ctrl{border:none; background:#fff; color:var(--ink); padding:12px 20px; border-radius:12px;
+    font-size:16px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.08); font-weight:600}
+  button.ctrl:hover{background:#eef2f7}
+  button.primary{background:var(--accent2); color:#fff}
+  .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
+  .howto b{color:var(--accent)}
+  footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="grizti" href="./">← Atmintis</a>
+  <h1>🧭 Maršrutas</h1>
+  <p>Atsimink kelią ir pakartok jį nuo pradžios</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="num" id="level">0</div><div class="lbl">Lygis</div></div>
+    <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
+  </div>
+  <div class="msg info" id="msg">Paspausk „Pradėti“ ir stebėk kelią</div>
+  <div class="board" id="board"></div>
+  <div class="controls">
+    <button class="ctrl primary" id="startBtn" onclick="startGame()">▶ Pradėti</button>
+    <button class="ctrl" id="soundBtn" onclick="toggleSound()">🔊 Garsas</button>
+  </div>
+  <div class="howto">
+    <b>Kaip žaisti:</b> tinklelyje vienas po kito nušvis langeliai, sudarydami kelią
+    (kiekvienas sekantis — <b>kaimyninis</b> ankstesniam, ne per šoną ir ne įstrižai).
+    Kai kelias baigsis, pakartok jį spustelėdama(s) langelius <b>ta pačia tvarka nuo pradžios</b>
+    (pirmasis langelis pažymėtas geltonai). Kiekvienas teisingai pakartotas kelias prideda dar vieną žingsnį.
+  </div>
+</div>
+<footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
+<script>
+const COLS = 4, ROWS = 4, TOTAL = COLS * ROWS;
+
+const board = document.getElementById('board');
+const levelEl = document.getElementById('level');
+const bestEl = document.getElementById('best');
+const msgEl = document.getElementById('msg');
+const startBtn = document.getElementById('startBtn');
+const soundBtn = document.getElementById('soundBtn');
+
+let route = [];
+let step = 0;
+let accepting = false;
+let soundOn = true;
+let best = parseInt(localStorage.getItem('marsrutasBest') || '0', 10);
+bestEl.textContent = best;
+
+const cells = [];
+for(let i=0;i<TOTAL;i++){
+  const c = document.createElement('div');
+  c.className = 'cell';
+  c.addEventListener('click', () => handlePick(i));
+  board.appendChild(c);
+  cells.push(c);
+}
+
+let audioCtx = null;
+function unlockAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  const buf = audioCtx.createBuffer(1, 1, 22050);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf; src.connect(audioCtx.destination); src.start(0);
+}
+function beep(freq){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+  osc.type = 'sine'; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.26, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.24);
+}
+function errorBeep(){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(70, audioCtx.currentTime + 0.4);
+  gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.45);
+}
+function toggleSound(){
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊 Garsas' : '🔇 Garsas';
+  if(soundOn) unlockAudio();
+}
+function setMsg(text, cls){ msgEl.textContent = text; msgEl.className = 'msg ' + (cls || 'info'); }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+function neighbors(p){
+  const r = Math.floor(p / COLS), c = p % COLS;
+  const out = [];
+  if(c > 0) out.push(p - 1);
+  if(c < COLS - 1) out.push(p + 1);
+  if(r > 0) out.push(p - COLS);
+  if(r < ROWS - 1) out.push(p + COLS);
+  return out;
+}
+
+function buildRoute(len){
+  while(true){
+    const r = [Math.floor(Math.random() * TOTAL)];
+    let stuck = false;
+    while(r.length < len){
+      const opts = neighbors(r[r.length - 1]).filter(x => !r.includes(x));
+      if(!opts.length){ stuck = true; break; }
+      r.push(opts[Math.floor(Math.random() * opts.length)]);
+    }
+    if(!stuck) return r;
+  }
+}
+
+function clearCells(){
+  cells.forEach(c => c.className = 'cell');
+}
+
+async function startGame(){
+  unlockAudio();
+  level = 0;
+  levelEl.textContent = '0';
+  startBtn.textContent = '↻ Iš naujo';
+  await nextRound();
+}
+
+let level = 0;
+async function nextRound(){
+  accepting = false;
+  clearCells();
+  const len = Math.min(3 + level, TOTAL);
+  route = buildRoute(len);
+  setMsg('Stebėk kelią...', 'info');
+  await sleep(500);
+  const pace = Math.max(420, 780 - level * 25);
+  for(const p of route){
+    beep(240 + p * 8);
+    cells[p].classList.add('active');
+    await sleep(pace * 0.6);
+    cells[p].classList.remove('active');
+    await sleep(pace * 0.35);
+  }
+  step = 0;
+  cells[route[0]].classList.add('start');
+  setMsg('Dabar pakartok kelią nuo pradžios (geltonas langelis)', 'info');
+  accepting = true;
+}
+
+function handlePick(i){
+  if(!accepting) return;
+  if(i !== route[step]){
+    accepting = false;
+    errorBeep();
+    cells[i].classList.add('wrong');
+    setMsg('Nepavyko. Pasiektas lygis: ' + level + '. Spausk „Iš naujo“.', 'bad');
+    startBtn.textContent = '↻ Iš naujo';
+    return;
+  }
+  beep(260 + step * 20);
+  cells[i].classList.add('picked');
+  step++;
+  if(step === route.length){
+    accepting = false;
+    level++;
+    levelEl.textContent = level;
+    if(level > best){
+      best = level; bestEl.textContent = best;
+      localStorage.setItem('marsrutasBest', String(best));
+    }
+    setMsg('Puiku! Kitas raundas...', 'ok');
+    sleep(900).then(nextRound);
+  }
+}
+</script>
+</body>
+</html>

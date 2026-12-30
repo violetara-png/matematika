@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sekimas · Proto mankšta</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2937; --accent:#1f4e79;
+    --accent2:#2b6cb0; --ok:#15803d; --bad:#b91c1c; --muted:#6b7280;
+    --shadow:0 10px 30px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:'Segoe UI',system-ui,Arial,sans-serif; background:var(--bg);
+    color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center}
+  header{width:100%; background:var(--accent); color:#fff; padding:16px 20px; text-align:center}
+  header h1{margin:0; font-size:clamp(18px,2.6vw,26px); font-weight:700}
+  header p{margin:4px 0 0; opacity:.85; font-size:14px}
+  .grizti{display:inline-block; margin:0 0 8px; color:#fff; opacity:.85; font-size:13px; text-decoration:none}
+  .grizti:hover{opacity:1; text-decoration:underline}
+  .wrap{width:100%; max-width:460px; padding:16px; flex:1; display:flex; flex-direction:column; align-items:center}
+  .stats{display:flex; gap:10px; justify-content:center; margin:16px 0; flex-wrap:wrap}
+  .stat{background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:10px 18px; text-align:center; min-width:100px}
+  .stat .num{font-size:26px; font-weight:700; color:var(--accent2)}
+  .stat .lbl{font-size:13px; color:var(--muted)}
+  .motion{position:relative; width:100%; max-width:380px; height:300px; background:#e9eef3;
+    border:2px solid #c7d2db; border-radius:16px; margin:8px 0 16px; overflow:hidden}
+  .orb{position:absolute; width:42px; height:42px; border-radius:50%; background:var(--accent2);
+    border:3px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.25); transform:translate(-50%,-50%);
+    cursor:default; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:15px}
+  .orb.target{background:#f3b92f; border-color:#b26c00}
+  .orb.pickable{cursor:pointer}
+  .orb.chosen{background:#5257c9}
+  .orb.good{background:#15803d}
+  .orb.bad{background:#b91c1c}
+  .msg{min-height:28px; font-size:17px; font-weight:600; text-align:center; margin-bottom:6px}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)} .msg.info{color:var(--muted)}
+  .controls{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:10px}
+  button.ctrl{border:none; background:#fff; color:var(--ink); padding:12px 20px; border-radius:12px;
+    font-size:16px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.08); font-weight:600}
+  button.ctrl:hover{background:#eef2f7}
+  button.ctrl:disabled{opacity:.5; cursor:default}
+  button.primary{background:var(--accent2); color:#fff}
+  .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
+  .howto b{color:var(--accent)}
+  footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="grizti" href="./">← Dėmesys ir pastabumas</a>
+  <h1>🎯 Sekimas</h1>
+  <p>Sek judančius objektus nepamesdama(s) akimis</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="num" id="level">0</div><div class="lbl">Lygis</div></div>
+    <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
+  </div>
+  <div class="msg info" id="msg">Paspausk „Pradėti“</div>
+  <div class="motion" id="motion"></div>
+  <div class="controls">
+    <button class="ctrl primary" id="startBtn" onclick="startGame()">▶ Pradėti</button>
+    <button class="ctrl" id="checkBtn" onclick="checkAnswer()" disabled>✓ Patikrinti</button>
+  </div>
+  <div class="howto">
+    <b>Kaip žaisti:</b> iš pradžių keli kamuoliukai pažymėti <b>auksine spalva</b> — tai taikiniai.
+    Po akimirkos visi kamuoliukai tampa vienodi ir pradeda judėti bei atsimušinėti nuo sienelių.
+    Akimis sek, kur yra auksiniai, net kai jie nebesiskiria spalva. Jiems sustojus, paspausk
+    tuos, kurie buvo taikiniai, ir patikrink. Viena klaida baigia raundą.
+  </div>
+</div>
+<footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
+<script>
+const motion = document.getElementById('motion');
+const levelEl = document.getElementById('level');
+const bestEl = document.getElementById('best');
+const msgEl = document.getElementById('msg');
+const startBtn = document.getElementById('startBtn');
+const checkBtn = document.getElementById('checkBtn');
+
+let level = 0;
+let best = parseInt(localStorage.getItem('sekimasBest') || '0', 10);
+bestEl.textContent = best;
+let dots = [];
+let orbs = [];
+let targets = new Set();
+let selected = new Set();
+let accepting = false;
+let frame = 0;
+let W = 380, H = 300;
+
+function setMsg(text, cls){ msgEl.textContent = text; msgEl.className = 'msg ' + (cls || 'info'); }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+function layoutBounds(){
+  W = motion.clientWidth || 380;
+  H = motion.clientHeight || 300;
+}
+
+function paintAll(){
+  dots.forEach((d, i) => {
+    orbs[i].style.left = d.x + 'px';
+    orbs[i].style.top = d.y + 'px';
+  });
+}
+
+async function startGame(){
+  level = 0;
+  levelEl.textContent = '0';
+  startBtn.textContent = '↻ Iš naujo';
+  await nextRound();
+}
+
+async function nextRound(){
+  accepting = false;
+  checkBtn.disabled = true;
+  layoutBounds();
+  const count = Math.min(5 + level, 10);
+  const targetCount = Math.min(1 + Math.floor(level / 2), 4);
+  const idx = Array.from({length: count}, (_, i) => i);
+  for(let i = idx.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  targets = new Set(idx.slice(0, targetCount));
+  selected = new Set();
+
+  motion.innerHTML = '';
+  orbs = [];
+  dots = [];
+  const margin = 25;
+  for(let i = 0; i < count; i++){
+    const d = {
+      x: margin + Math.random() * (W - margin * 2),
+      y: margin + Math.random() * (H - margin * 2),
+      vx: (Math.random() < 0.5 ? 1 : -1) * (40 + level * 10 + Math.random() * 20),
+      vy: (Math.random() < 0.5 ? 1 : -1) * (35 + level * 10 + Math.random() * 20)
+    };
+    dots.push(d);
+    const el = document.createElement('div');
+    el.className = 'orb' + (targets.has(i) ? ' target' : '');
+    motion.appendChild(el);
+    orbs.push(el);
+  }
+  paintAll();
+  setMsg('Įsimink auksinius kamuoliukus...', 'info');
+  await sleep(1600);
+  orbs.forEach(el => el.classList.remove('target'));
+  setMsg('Sek, kol jie juda...', 'info');
+  const duration = Math.min(4 + level * 0.6, 9);
+  await animate(duration);
+  orbs.forEach((el, i) => { el.classList.add('pickable'); el.textContent = i + 1; el.onclick = () => toggle(i); });
+  setMsg('Paspausk taikinius ir patikrink', 'info');
+  accepting = true;
+  checkBtn.disabled = false;
+}
+
+function animate(duration){
+  return new Promise(resolve => {
+    const start = performance.now();
+    let last = start;
+    function step(now){
+      const dt = Math.min(0.035, (now - last) / 1000);
+      last = now;
+      for(const d of dots){
+        d.x += d.vx * dt; d.y += d.vy * dt;
+        if(d.x < 21){ d.x = 21; d.vx = Math.abs(d.vx); }
+        if(d.x > W - 21){ d.x = W - 21; d.vx = -Math.abs(d.vx); }
+        if(d.y < 21){ d.y = 21; d.vy = Math.abs(d.vy); }
+        if(d.y > H - 21){ d.y = H - 21; d.vy = -Math.abs(d.vy); }
+      }
+      paintAll();
+      if((now - start) / 1000 < duration){
+        frame = requestAnimationFrame(step);
+      }else{
+        resolve();
+      }
+    }
+    frame = requestAnimationFrame(step);
+  });
+}
+
+function toggle(i){
+  if(!accepting) return;
+  if(selected.has(i)){ selected.delete(i); orbs[i].classList.remove('chosen'); }
+  else { selected.add(i); orbs[i].classList.add('chosen'); }
+}
+
+function checkAnswer(){
+  if(!accepting) return;
+  accepting = false;
+  checkBtn.disabled = true;
+  const ok = selected.size === targets.size && [...selected].every(i => targets.has(i));
+  orbs.forEach((el, i) => {
+    el.onclick = null; el.classList.remove('pickable');
+    if(targets.has(i)) el.classList.add('good');
+    else if(selected.has(i)) el.classList.add('bad');
+  });
+  if(ok){
+    level++;
+    levelEl.textContent = level;
+    if(level > best){ best = level; bestEl.textContent = best; localStorage.setItem('sekimasBest', String(best)); }
+    setMsg('Puiku! Kitas raundas...', 'ok');
+    sleep(1100).then(nextRound);
+  }else{
+    setMsg('Nepavyko. Pasiektas lygis: ' + level + '. Spausk „Iš naujo“.', 'bad');
+    startBtn.textContent = '↻ Iš naujo';
+  }
+}
+</script>
+</body>
+</html>

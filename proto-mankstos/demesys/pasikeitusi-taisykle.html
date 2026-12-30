@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pasikeitusi taisyklė · Proto mankšta</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2937; --accent:#1f4e79;
+    --accent2:#2b6cb0; --ok:#15803d; --bad:#b91c1c; --muted:#6b7280;
+    --shadow:0 10px 30px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:'Segoe UI',system-ui,Arial,sans-serif; background:var(--bg);
+    color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center}
+  header{width:100%; background:var(--accent); color:#fff; padding:16px 20px; text-align:center}
+  header h1{margin:0; font-size:clamp(18px,2.6vw,26px); font-weight:700}
+  header p{margin:4px 0 0; opacity:.85; font-size:14px}
+  .grizti{display:inline-block; margin:0 0 8px; color:#fff; opacity:.85; font-size:13px; text-decoration:none}
+  .grizti:hover{opacity:1; text-decoration:underline}
+  .wrap{width:100%; max-width:460px; padding:16px; flex:1; display:flex; flex-direction:column; align-items:center}
+  .stats{display:flex; gap:10px; justify-content:center; margin:16px 0 8px; flex-wrap:wrap}
+  .stat{background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:10px 18px; text-align:center; min-width:100px}
+  .stat .num{font-size:26px; font-weight:700; color:var(--accent2)}
+  .stat .lbl{font-size:13px; color:var(--muted)}
+  .rule{font-size:15px; font-weight:700; text-align:center; margin-bottom:4px; color:var(--accent); min-height:22px}
+  .rule.flash{animation:flash .5s}
+  @keyframes flash{0%{color:var(--bad)}100%{color:var(--accent)}}
+  .sub{font-size:12.5px; color:var(--muted); margin-bottom:12px}
+  .timerWrap{width:100%; max-width:340px; height:10px; background:#e2e8f0; border-radius:6px; overflow:hidden; margin-bottom:16px}
+  .timerBar{height:100%; width:100%; background:var(--accent2); border-radius:6px}
+  .timerBar.hurry{background:var(--bad)}
+  .stage{width:150px; height:150px; display:flex; align-items:center; justify-content:center; margin-bottom:20px}
+  .shape{width:100px; height:100px}
+  .shape.circle{border-radius:50%}
+  .shape.square{border-radius:10px}
+  .shape.triangle{width:0; height:0; border-left:55px solid transparent; border-right:55px solid transparent; border-bottom:95px solid; background:none !important}
+  .answers{display:flex; gap:14px; width:100%; max-width:340px; margin-bottom:20px}
+  .ans{flex:1; border-radius:14px; border:3px solid #d8dee6; cursor:pointer; padding:18px 0;
+    display:flex; align-items:center; justify-content:center; font-size:17px; font-weight:800; color:var(--ink);
+    background:var(--card); box-shadow:0 2px 6px rgba(0,0,0,.08);
+    transition:transform .1s, filter .15s, box-shadow .15s; user-select:none}
+  .ans:active{transform:scale(.94)}
+  .ans.correct{background:#dcfce7; border-color:var(--ok)}
+  .ans.wrong{background:#fee2e2; border-color:var(--bad)}
+  .ans.disabled{cursor:default}
+  .msg{min-height:28px; font-size:17px; font-weight:600; text-align:center; margin-bottom:6px}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)} .msg.info{color:var(--muted)}
+  .controls{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:10px}
+  button.ctrl{border:none; background:#fff; color:var(--ink); padding:12px 20px; border-radius:12px;
+    font-size:16px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.08); font-weight:600}
+  button.ctrl:hover{background:#eef2f7}
+  button.primary{background:var(--accent2); color:#fff}
+  .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
+  .howto b{color:var(--accent)}
+  footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="grizti" href="./">← Dėmesys ir pastabumas</a>
+  <h1>🔀 Pasikeitusi taisyklė</h1>
+  <p>Taisyklė keičiasi — kaskart perskaityk ją iš naujo</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="num" id="level">0</div><div class="lbl">Taškai</div></div>
+    <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
+  </div>
+  <div class="rule" id="rule"></div>
+  <div class="sub">Spalva nesvarbi — žiūrėk tik į formą</div>
+  <div class="timerWrap"><div class="timerBar" id="timerBar"></div></div>
+  <div class="stage"><div class="shape" id="shapeEl"></div></div>
+  <div class="msg info" id="msg">Paspausk „Pradėti“</div>
+  <div class="answers">
+    <div class="ans" id="ansGo">✅ Atitinka</div>
+    <div class="ans" id="ansSkip">⏭️ Praleisti</div>
+  </div>
+  <div class="controls">
+    <button class="ctrl primary" id="startBtn" onclick="startGame()">▶ Pradėti</button>
+    <button class="ctrl" id="soundBtn" onclick="toggleSound()">🔊 Garsas</button>
+  </div>
+  <div class="howto">
+    <b>Kaip žaisti:</b> viršuje rodoma taisyklė — kurią formą reikia pažymėti. Po kelių figūrų
+    taisyklė <b>pasikeičia</b> — kaskart perskaityk ją iš naujo, nes sena taisyklė jau nebegalioja.
+    Spalva šiame pratime visai nesvarbi, tik forma. Viena klaida baigia raundą.
+  </div>
+</div>
+<footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
+<script>
+const COLORS = ['#cf3346', '#2373ba', '#228b52', '#c78600'];
+const SHAPES = ['circle', 'square', 'triangle'];
+const SHAPE_NAMES = {circle: 'apskritimus', square: 'kvadratus', triangle: 'trikampius'};
+
+const shapeEl = document.getElementById('shapeEl');
+const ruleEl = document.getElementById('rule');
+const levelEl = document.getElementById('level');
+const bestEl = document.getElementById('best');
+const msgEl = document.getElementById('msg');
+const startBtn = document.getElementById('startBtn');
+const soundBtn = document.getElementById('soundBtn');
+const timerBar = document.getElementById('timerBar');
+const ansGo = document.getElementById('ansGo');
+const ansSkip = document.getElementById('ansSkip');
+
+let accepting = false;
+let soundOn = true;
+let level = 0;
+let best = parseInt(localStorage.getItem('pasikeitusiTaisykleBest') || '0', 10);
+bestEl.textContent = best;
+let ruleShape = null;
+let cur = null;
+let trialsOnRule = 0;
+let timeoutHandle = null;
+
+let audioCtx = null;
+function unlockAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  const buf = audioCtx.createBuffer(1, 1, 22050);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf; src.connect(audioCtx.destination); src.start(0);
+}
+function beep(freq){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+  osc.type = 'sine'; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.26, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.24);
+}
+function errorBeep(){
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(70, audioCtx.currentTime + 0.4);
+  gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.45);
+}
+function toggleSound(){
+  soundOn = !soundOn;
+  soundBtn.textContent = soundOn ? '🔊 Garsas' : '🔇 Garsas';
+  if(soundOn) unlockAudio();
+}
+function setMsg(text, cls){ msgEl.textContent = text; msgEl.className = 'msg ' + (cls || 'info'); }
+function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+function paintShape(colorHex, shape){
+  shapeEl.className = 'shape ' + shape;
+  if(shape === 'triangle') shapeEl.style.borderBottomColor = colorHex;
+  else shapeEl.style.background = colorHex;
+}
+
+function newRule(){
+  let next = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+  while(next === ruleShape) next = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+  ruleShape = next;
+  trialsOnRule = 0;
+  ruleEl.textContent = 'DABAR žymėk tik ' + SHAPE_NAMES[ruleShape] + '.';
+  ruleEl.classList.remove('flash'); void ruleEl.offsetWidth; ruleEl.classList.add('flash');
+}
+
+function startTimer(ms){
+  timerBar.classList.remove('hurry');
+  timerBar.style.transition = 'none';
+  timerBar.style.width = '100%';
+  void timerBar.offsetWidth;
+  timerBar.style.transition = 'width ' + ms + 'ms linear';
+  timerBar.style.width = '0%';
+  setTimeout(() => timerBar.classList.add('hurry'), ms * 0.6);
+  timeoutHandle = setTimeout(timeUp, ms);
+}
+function stopTimer(){
+  if(timeoutHandle){ clearTimeout(timeoutHandle); timeoutHandle = null; }
+  timerBar.style.transition = 'none';
+}
+
+function startGame(){
+  unlockAudio();
+  level = 0;
+  levelEl.textContent = '0';
+  ruleShape = null;
+  newRule();
+  startBtn.textContent = '↻ Iš naujo';
+  nextTrial();
+}
+
+function nextTrial(){
+  accepting = false;
+  if(trialsOnRule >= 4) newRule();
+  trialsOnRule++;
+  const isGo = Math.random() < 0.45;
+  const shape = isGo ? ruleShape : SHAPES.filter(s => s !== ruleShape)[Math.floor(Math.random() * (SHAPES.length - 1))];
+  const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+  cur = { shape, color };
+  paintShape(color, shape);
+  ansGo.classList.remove('correct', 'wrong', 'disabled');
+  ansSkip.classList.remove('correct', 'wrong', 'disabled');
+  setMsg('Atitinka dabartinę taisyklę?', 'info');
+  accepting = true;
+  const timeLimit = Math.max(1200, 2400 - level * 30);
+  startTimer(timeLimit);
+}
+
+function endTrial(){ accepting = false; stopTimer(); ansGo.classList.add('disabled'); ansSkip.classList.add('disabled'); }
+function isMatch(){ return cur.shape === ruleShape; }
+
+function timeUp(){
+  if(!accepting) return;
+  const match = isMatch();
+  endTrial();
+  if(match){
+    errorBeep();
+    ansGo.classList.add('correct');
+    setMsg('Praleidai atitinkančią figūrą! Taškai: ' + level + '. Spausk „Iš naujo“.', 'bad');
+    startBtn.textContent = '↻ Iš naujo';
+  }else{
+    beep(320 + level * 10);
+    ansSkip.classList.add('correct');
+    level++;
+    levelEl.textContent = level;
+    if(level > best){ best = level; bestEl.textContent = best; localStorage.setItem('pasikeitusiTaisykleBest', String(best)); }
+    setMsg('Gerai palaukta! Kitas...', 'ok');
+    sleep(500).then(nextTrial);
+  }
+}
+
+function respond(clicked){
+  if(!accepting) return;
+  const match = isMatch();
+  endTrial();
+  const correct = clicked === match;
+  (match ? ansGo : ansSkip).classList.add('correct');
+  if(correct){
+    beep(320 + level * 10);
+    level++;
+    levelEl.textContent = level;
+    if(level > best){ best = level; bestEl.textContent = best; localStorage.setItem('pasikeitusiTaisykleBest', String(best)); }
+    setMsg('Teisingai! Kitas...', 'ok');
+    sleep(500).then(nextTrial);
+  }else{
+    (clicked ? ansGo : ansSkip).classList.add('wrong');
+    errorBeep();
+    setMsg('Neteisingai. Taškai: ' + level + '. Spausk „Iš naujo“.', 'bad');
+    startBtn.textContent = '↻ Iš naujo';
+  }
+}
+
+ansGo.addEventListener('click', () => respond(true));
+ansSkip.addEventListener('click', () => respond(false));
+</script>
+</body>
+</html>

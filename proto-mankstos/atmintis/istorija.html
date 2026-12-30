@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Istorija · Proto mankšta</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#1f2937; --accent:#1f4e79;
+    --accent2:#2b6cb0; --ok:#15803d; --bad:#b91c1c; --muted:#6b7280;
+    --shadow:0 10px 30px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:'Segoe UI',system-ui,Arial,sans-serif; background:var(--bg);
+    color:var(--ink); min-height:100vh; display:flex; flex-direction:column; align-items:center}
+  header{width:100%; background:var(--accent); color:#fff; padding:16px 20px; text-align:center}
+  header h1{margin:0; font-size:clamp(18px,2.6vw,26px); font-weight:700}
+  header p{margin:4px 0 0; opacity:.85; font-size:14px}
+  .grizti{display:inline-block; margin:0 0 8px; color:#fff; opacity:.85; font-size:13px; text-decoration:none}
+  .grizti:hover{opacity:1; text-decoration:underline}
+  .wrap{width:100%; max-width:520px; padding:16px; flex:1; display:flex; flex-direction:column; align-items:center}
+  .stats{display:flex; gap:10px; justify-content:center; margin:16px 0; flex-wrap:wrap}
+  .stat{background:var(--card); border-radius:14px; box-shadow:var(--shadow); padding:10px 18px; text-align:center; min-width:100px}
+  .stat .num{font-size:26px; font-weight:700; color:var(--accent2)}
+  .stat .lbl{font-size:13px; color:var(--muted)}
+  .story{font-size:19px; line-height:1.8; background:var(--card); box-shadow:var(--shadow); padding:20px; border-radius:16px; margin-bottom:16px}
+  .qnum{font-size:13px; color:var(--muted); font-weight:600; margin-bottom:4px}
+  .question{font-size:18px; font-weight:700; margin-bottom:14px; text-align:center}
+  .choices{display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; max-width:420px; margin-bottom:16px}
+  .choice{border-radius:14px; border:2px solid #d8dee6; cursor:pointer; padding:14px 10px;
+    display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:600; color:var(--ink);
+    background:var(--card); box-shadow:0 2px 6px rgba(0,0,0,.08); text-align:center; user-select:none}
+  .choice:active{transform:scale(.97)}
+  .choice.correct{background:#dcfce7; border-color:var(--ok)}
+  .choice.wrong{background:#fee2e2; border-color:var(--bad)}
+  .choice.disabled{cursor:default}
+  .result{background:var(--card); box-shadow:var(--shadow); padding:18px; border-radius:16px; text-align:center; margin-bottom:16px; font-size:17px}
+  .msg{min-height:28px; font-size:17px; font-weight:600; text-align:center; margin-bottom:6px}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)} .msg.info{color:var(--muted)}
+  .controls{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:10px}
+  button.ctrl{border:none; background:#fff; color:var(--ink); padding:12px 20px; border-radius:12px;
+    font-size:16px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.08); font-weight:600}
+  button.ctrl:hover{background:#eef2f7}
+  button.primary{background:var(--accent2); color:#fff}
+  .howto{background:var(--card); border-radius:16px; box-shadow:var(--shadow); padding:16px 20px; margin:6px 0 20px; font-size:14.5px; color:var(--ink); max-width:420px}
+  .howto b{color:var(--accent)}
+  footer{color:var(--muted); font-size:13px; padding:14px; text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <a class="grizti" href="./">← Atmintis</a>
+  <h1>📖 Istorija</h1>
+  <p>Perskaityk trumpą istoriją ir atsakyk į klausimus</p>
+</header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="num" id="level">0</div><div class="lbl">Serija</div></div>
+    <div class="stat"><div class="num" id="best">0</div><div class="lbl">Rekordas</div></div>
+  </div>
+  <div class="msg info" id="msg">Paspausk „Pradėti“</div>
+  <div id="area"></div>
+  <div class="controls" id="controls">
+    <button class="ctrl primary" id="startBtn" onclick="startGame()">▶ Pradėti</button>
+  </div>
+  <div class="howto">
+    <b>Kaip žaisti:</b> perskaityk trumpą istoriją (gali paspausti „Perskaityti balsu“, jei naršyklė palaiko).
+    Paspaudus „Toliau“ istorija pasislepia ir pasirodo klausimai apie ją. Kiekvienas teisingai atsakytas
+    istorijos ciklas be klaidos prideda vieną prie serijos; vienas klaidingas atsakymas serija nutraukia.
+  </div>
+</div>
+<footer>Proto mankšta · veikia be interneto, atsidaro bet kurioje naršyklėje</footer>
+<script>
+const area = document.getElementById('area');
+const controls = document.getElementById('controls');
+const levelEl = document.getElementById('level');
+const bestEl = document.getElementById('best');
+const msgEl = document.getElementById('msg');
+const startBtn = document.getElementById('startBtn');
+
+let level = 0;
+let best = parseInt(localStorage.getItem('istorijaBest') || '0', 10);
+bestEl.textContent = best;
+let questions = [];
+let qIndex = 0;
+
+function setMsg(text, cls){ msgEl.textContent = text; msgEl.className = 'msg ' + (cls || 'info'); }
+function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+function shuffle(a){ a = [...a]; for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function makeStory(){
+  const who = pick(['Milda', 'Rūta', 'Ieva', 'Austėja', 'Tomas', 'Lukas']);
+  const place = pick(['biblioteką', 'parką', 'muziejų', 'turgų']);
+  const placeOpts = ['biblioteką', 'parką', 'muziejų', 'turgų', 'parduotuvę'];
+  const object = pick(['skėtį', 'knygą', 'kuprinę', 'obuolį']);
+  const objectOpts = ['skėtį', 'knygą', 'kuprinę', 'obuolį', 'lagaminą'];
+  const color = pick(['mėlyną', 'raudoną', 'žalią', 'geltoną']);
+  const colorOpts = ['mėlyną', 'raudoną', 'žalią', 'geltoną', 'violetinę'];
+  const amount = 2 + Math.floor(Math.random() * 6);
+  const day = pick(['pirmadienį', 'antradienį', 'trečiadienį', 'ketvirtadienį', 'penktadienį']);
+  const dayOpts = ['pirmadienį', 'antradienį', 'trečiadienį', 'ketvirtadienį', 'penktadienį', 'sekmadienį'];
+  let story = `${who} ${day} nuėjo į ${place}. Ji pasiėmė ${color} ${object}. Pakeliui suskaičiavo ${amount} dviračius.`;
+  if(level > 0) story += ' Grįždama ji užsuko pas draugę, o namo parėjo pėsčiomis.';
+  const qs = [
+    ['Kas nuėjo į ' + place + '?', who, ['Milda', 'Rūta', 'Ieva', 'Austėja', 'Tomas', 'Lukas']],
+    ['Kur ' + who + ' nuėjo?', place, placeOpts],
+    ['Kokios spalvos buvo pasiimtas daiktas?', color, colorOpts],
+    ['Ką ji pasiėmė?', object, objectOpts],
+    ['Kiek dviračių suskaičiavo?', String(amount), ['2','3','4','5','6','7']],
+    ['Kurią dieną vyko istorija?', day, dayOpts]
+  ];
+  const n = Math.min(3 + level, qs.length);
+  const chosen = shuffle(qs).slice(0, n).map(([q, a, opts]) => ({
+    q, a, opts: shuffle([a, ...shuffle(opts.filter(x => x !== a)).slice(0, 3)])
+  }));
+  return { story, questions: chosen };
+}
+
+function startGame(){
+  level = 0;
+  levelEl.textContent = '0';
+  startBtn.textContent = '↻ Iš naujo';
+  nextStory();
+}
+
+function nextStory(){
+  const data = makeStory();
+  questions = data.questions;
+  qIndex = 0;
+  area.innerHTML = '<div class="story" id="storyBox"></div>';
+  document.getElementById('storyBox').textContent = data.story;
+  controls.innerHTML = '';
+  if('speechSynthesis' in window){
+    const b = document.createElement('button');
+    b.className = 'ctrl'; b.textContent = '🔊 Perskaityti balsu';
+    b.onclick = () => {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(data.story);
+      u.lang = 'lt-LT'; u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    };
+    controls.appendChild(b);
+  }
+  const next = document.createElement('button');
+  next.className = 'ctrl primary'; next.textContent = 'Toliau →';
+  next.onclick = () => { if('speechSynthesis' in window) window.speechSynthesis.cancel(); renderQuestion(); };
+  controls.appendChild(next);
+  setMsg('Perskaityk ir įsimink istoriją', 'info');
+}
+
+function renderQuestion(){
+  controls.innerHTML = '';
+  const q = questions[qIndex];
+  area.innerHTML = `<div class="qnum">${qIndex + 1} / ${questions.length}</div><div class="question"></div><div class="choices" id="choices"></div>`;
+  area.querySelector('.question').textContent = q.q;
+  setMsg('Pasirink atsakymą', 'info');
+  const choicesEl = document.getElementById('choices');
+  q.opts.forEach(opt => {
+    const c = document.createElement('div');
+    c.className = 'choice';
+    c.textContent = opt;
+    c.onclick = () => handleAnswer(c, opt, q.a);
+    choicesEl.appendChild(c);
+  });
+}
+
+function handleAnswer(el, chosen, correct){
+  const choicesEl = document.getElementById('choices');
+  [...choicesEl.children].forEach(c => c.classList.add('disabled'));
+  if(chosen === correct){
+    el.classList.add('correct');
+    qIndex++;
+    if(qIndex === questions.length){
+      level++;
+      levelEl.textContent = level;
+      if(level > best){
+        best = level; bestEl.textContent = best;
+        localStorage.setItem('istorijaBest', String(best));
+      }
+      setMsg('Puiku! Visa serija teisinga. Nauja istorija...', 'ok');
+      controls.innerHTML = '';
+      setTimeout(nextStory, 1300);
+    }else{
+      setMsg('Teisingai! Kitas klausimas...', 'ok');
+      setTimeout(renderQuestion, 900);
+    }
+  }else{
+    el.classList.add('wrong');
+    [...choicesEl.children].find(c => c.textContent === correct)?.classList.add('correct');
+    setMsg('Neteisingai. Teisingas atsakymas: „' + correct + '“. Pasiekta serija: ' + level + '.', 'bad');
+    startBtn.textContent = '↻ Iš naujo';
+    controls.innerHTML = '';
+    controls.appendChild(startBtn);
+  }
+}
+</script>
+</body>
+</html>
